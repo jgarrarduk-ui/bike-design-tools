@@ -132,7 +132,9 @@ steep, rocks, walls, fences, trees). The `lake` type is shown as "Water"
   nearest). On a phone the list scrolls sideways.
 - **Push-up path** (`footpath`, category `path`, the Paths group): a line with
   a width, drawn smooth (`envLine` = `crDense`, now in the engine) with a
-  ground-fixed grey-brown texture and a light edge. Joins and snaps like a
+  ground-fixed dark grey-brown texture (grit, scuffs, small stones), an edge
+  line, square ends, and chevrons every ~46 px pointing from its first point
+  to its last (the direction it was drawn). Joins and snaps like a
   fence. Default stack puts it just under the trees; `envPathClashes` warns
   when it runs through a trunk (`trunkOf`), not under a canopy or a bush.
 - **Names**: features, corners/hips and map objects carry an optional

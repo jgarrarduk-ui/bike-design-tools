@@ -69,7 +69,7 @@
   /* Environment: what is already on the site, drawn under the track. */
   --env-tree:#4a8a3f; --env-tree-hi:#78b35a; --env-conifer:#2d6438; --env-trunk:#6b4a2b; --env-shadow:rgba(20,30,20,.18);
   --env-rock:#a3abb0; --env-rock-hi:#d3d9dc; --env-rock-dark:#7b858c; --env-rock-edge:#4f5960;
-  --env-path:#a39787; --env-path-ink:#7a6d5c; --env-path-edge:#6b5d4b;
+  --env-path:#7c6f60; --env-path-ink:#54493d; --env-path-hi:#a39582; --env-path-edge:#3f352b; --env-path-chev:rgba(235,225,205,.75);
   --env-water:#86c5ea; --env-water-edge:#2b7bb9; --env-wave:rgba(255,255,255,.7);
   --env-grass:#c3dd9c; --env-grass-ink:#6f9a45; --env-dirt:#dcc196; --env-dirt-ink:#9c7444; --env-stone:#d2cfc6; --env-stone-ink:#7d7a70;
   --env-steep:#b4553a; --env-steep-fill:rgba(180,85,58,.13);
@@ -91,7 +91,7 @@
   --label-bg:rgba(20,20,22,.9); --label-ink:#dcfce7;
   --env-tree:#2f6a35; --env-tree-hi:#4f8f45; --env-conifer:#1f4d2b; --env-trunk:#7a5634; --env-shadow:rgba(0,0,0,.35);
   --env-rock:#737a7e; --env-rock-hi:#a3abae; --env-rock-dark:#4d5357; --env-rock-edge:#24282b;
-  --env-path:#6e665c; --env-path-ink:#8f8576; --env-path-edge:#c8bba5;
+  --env-path:#4a4239; --env-path-ink:#2f2923; --env-path-hi:#756a5b; --env-path-edge:#b3a58c; --env-path-chev:rgba(225,212,188,.7);
   --env-water:#2a6c96; --env-water-edge:#6cc0ee; --env-wave:rgba(200,235,255,.45);
   --env-grass:#33492c; --env-grass-ink:#5c8a45; --env-dirt:#55432f; --env-dirt-ink:#93714a; --env-stone:#4a4945; --env-stone-ink:#8c897f;
   --env-steep:#f08a5d; --env-steep-fill:rgba(240,138,93,.12);
@@ -1973,7 +1973,7 @@ function readColours(){
   for(const k of ['paper','grid','grid2','ink','ink-soft','rule','panel','press','trk','trk-edge','chev','up','down',
     'flat','gap','wood','wood-line','berm','berm-tick','berm-face','sel','bad','handle','handle-berm','handle-ink',
     'label-bg','label-ink','ref']) COL[k]=cs.getPropertyValue('--'+k).trim();
-  for(const k of ['tree','tree-hi','conifer','trunk','shadow','rock','rock-hi','rock-dark','rock-edge','path','path-ink','path-edge','water','water-edge','wave',
+  for(const k of ['tree','tree-hi','conifer','trunk','shadow','rock','rock-hi','rock-dark','rock-edge','path','path-ink','path-hi','path-edge','path-chev','water','water-edge','wave',
     'grass','grass-ink','dirt','dirt-ink','stone','stone-ink','steep','steep-fill','metal','wall','wall-edge','brick','brick-edge'])
     COL['env-'+k]=cs.getPropertyValue('--env-'+k).trim();
 }
@@ -2488,7 +2488,7 @@ const patCache={};
 function terrainFill(ctx,type,k,X,Y){
   const key0=type==='loosestone'?'stone':type==='footpath'?'path':type, base=COL['env-'+key0], ink=COL['env-'+key0+'-ink'];
   if(!envIconMode&&k<4) return base;
-  const key=type+'|'+base+'|'+ink;
+  const key=type+'|'+base+'|'+ink+'|'+(COL['env-path-hi']||'');
   let src=patCache[key];
   if(!src){
     src=document.createElement('canvas'); src.width=src.height=128;
@@ -2500,10 +2500,20 @@ function terrainFill(ctx,type,k,X,Y){
       c.lineWidth=1.6;
       for(let i=0;i<34;i++){ const x=r()*128, y=r()*128;
         at(x,y,(x,y)=>{ c.beginPath(); c.moveTo(x-3,y-4); c.lineTo(x,y+2); c.lineTo(x+3,y-4); c.moveTo(x,y+2); c.lineTo(x,y-5); c.stroke(); }); }
-    } else if(type==='footpath'){   // trodden earth with fine grit and the odd stone
-      for(let i=0;i<110;i++){ const x=r()*128, y=r()*128, rr=.5+r()*1.1; at(x,y,(x,y)=>{ c.beginPath(); c.arc(x,y,rr,0,7); c.fill(); }); }
-      c.lineWidth=1;
-      for(let i=0;i<10;i++){ const x=r()*128, y=r()*128, rr=1.8+r()*1.6; at(x,y,(x,y)=>{ c.beginPath(); c.arc(x,y,rr,0,7); c.stroke(); }); }
+    } else if(type==='footpath'){   // trodden earth: dark and light grit, scuffs, small stones
+      const hi=COL['env-path-hi'];
+      c.globalAlpha=.55;
+      for(let i=0;i<26;i++){ const x=r()*128, y=r()*128, a=r()*3.14, L=4+r()*9;   // scuffs
+        at(x,y,(x,y)=>{ c.beginPath(); c.moveTo(x,y); c.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L); c.strokeStyle=r()<.5?ink:hi; c.lineWidth=.8+r(); c.stroke(); }); }
+      c.globalAlpha=1;
+      for(let i=0;i<190;i++){ const x=r()*128, y=r()*128, rr=.4+r()*1.1, dark=r()<.6;
+        at(x,y,(x,y)=>{ c.beginPath(); c.arc(x,y,rr,0,7); c.fillStyle=dark?ink:hi; c.fill(); }); }
+      for(let i=0;i<18;i++){
+        const x=r()*128, y=r()*128, rr=1.6+r()*2.2, n=5+(r()*3|0), ph=r()*6, pts=[];
+        for(let j=0;j<n;j++){ const a=ph+j/n*6.283, q=rr*(.7+.3*r()); pts.push([Math.cos(a)*q,Math.sin(a)*q]); }
+        at(x,y,(x,y)=>{ c.beginPath(); pts.forEach(([u,v],j)=>j?c.lineTo(x+u,y+v):c.moveTo(x+u,y+v)); c.closePath();
+          c.fillStyle=hi; c.fill(); c.strokeStyle=ink; c.lineWidth=.9; c.stroke(); });
+      }
     } else if(type==='dirt'){
       for(let i=0;i<70;i++){ const x=r()*128, y=r()*128, rr=.8+r()*1.8; at(x,y,(x,y)=>{ c.beginPath(); c.arc(x,y,rr,0,7); c.fill(); }); }
     } else {
@@ -2592,10 +2602,34 @@ function drawEnvLine(ctx,X,Y,k,o){
   if(w.length<2) return;
   ctx.save(); ctx.lineJoin='round'; ctx.lineCap='round';
   if(E.cat==='path'){
-    // like the bike track, quieter: a light edge, a textured grey-brown surface
+    // like the bike track, quieter: an edge line, a textured grey-brown surface,
+    // square ends, and chevrons pointing from its start to its end
     const d=crDense(w,cl,Math.max(.25,3/k)), W=Math.max(2.5,envWidth(o)*k);
-    linePath(ctx,X,Y,d,cl); ctx.strokeStyle=COL['env-path-edge']; ctx.lineWidth=W+3.5; ctx.stroke();
+    ctx.lineCap='butt';
+    linePath(ctx,X,Y,d,cl); ctx.strokeStyle=COL['env-path-edge']; ctx.lineWidth=W+3; ctx.stroke();
     linePath(ctx,X,Y,d,cl); ctx.strokeStyle=terrainFill(ctx,o.type,k,X,Y); ctx.lineWidth=W; ctx.stroke();
+    if(!cl&&d.length>1){   // butt caps stop at the end posts; close the ends off square
+      ctx.beginPath();
+      for(const [a,b] of [[d[0],d[1]],[d[d.length-1],d[d.length-2]]]){
+        const t=unit(sub(b,a)), nl=leftOf(t), hw=(W+3)/2/k;
+        ctx.moveTo(X(a.x+nl.x*hw),Y(a.y+nl.y*hw)); ctx.lineTo(X(a.x-nl.x*hw),Y(a.y-nl.y*hw)); }
+      ctx.strokeStyle=COL['env-path-edge']; ctx.lineWidth=1.5; ctx.stroke();
+    }
+    const cs=Math.min(W*.32,9);
+    if(cs>=2.5){
+      const gap=Math.max(3*W,46)/k, L=polyLen(cl?d.concat([d[0]]):d);
+      ctx.beginPath(); ctx.lineCap='round'; ctx.lineJoin='round';
+      let s0=0, si=0;
+      for(let s=gap/2;s<L-gap*.25;s+=gap){
+        // walk to chainage s along the dense line
+        while(si<d.length-1+(cl?1:0)){ const a=d[si], b=d[(si+1)%d.length], sl=dist(a,b); if(s0+sl>=s) break; s0+=sl; si++; }
+        const a=d[si], b=d[(si+1)%d.length]; if(!b) break;
+        const sl=dist(a,b)||1, t=unit(sub(b,a)), p=addv(a,mulv(t,s-s0)), nl=leftOf(t);
+        const x=X(p.x), y=Y(p.y), tx=t.x*cs, ty=-t.y*cs, nx=nl.x*cs, ny=-nl.y*cs;
+        ctx.moveTo(x-tx+nx,y-ty+ny); ctx.lineTo(x,y); ctx.lineTo(x-tx-nx,y-ty-ny);
+      }
+      ctx.strokeStyle=COL['env-path-chev']; ctx.lineWidth=Math.max(1.5,Math.min(2.5,cs*.35)); ctx.stroke();
+    }
   } else if(E.cat==='wall'){
     const W=Math.max(3,envWidth(o)*k), brick=o.type==='brickwall', ed=COL[brick?'env-brick-edge':'env-wall-edge'];
     ctx.lineCap='square'; ctx.lineJoin='miter';
