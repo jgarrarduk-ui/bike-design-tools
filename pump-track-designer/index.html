@@ -163,10 +163,10 @@ h2:first-child{margin-top:2px}
 .ln-row .map-nm{flex:1;min-width:0;font-weight:600;padding:3px 5px}
 .ln-row.map-row{margin-top:4px}
 #map-settings[hidden],#line-settings[hidden]{display:none}
-#prof-min{position:absolute;top:3px;right:6px;z-index:2;width:22px;height:20px}
+#prof-min{position:absolute;top:3px;right:10px;z-index:2;width:26px;height:22px}
 #prof-min svg{width:14px;height:14px}
 #prof-min[aria-expanded],#prof-min[aria-expanded]:hover{background:var(--icon-off-bg);color:var(--icon-off-fg)}
-#prof-bar{display:none;position:absolute;left:14px;right:40px;top:6px;font:600 11px var(--sans);color:var(--ink-soft);
+#prof-bar{display:none;position:absolute;left:14px;right:50px;top:6px;font:600 11px var(--sans);color:var(--ink-soft);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #profile-wrap.min{height:28px}
 #profile-wrap.min #profile{display:none}
@@ -223,12 +223,9 @@ h2:first-child{margin-top:2px}
 .lyr .nm small{display:block;font-weight:400;font-size:11px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lyr .act{flex:none}
 .lyr.empty .nm>span,.lyr.off .nm>span{opacity:.5}
-.lyr .act.sub{padding:3px 5px;display:grid;place-items:center}
-.lyr .act.sub svg{display:block}
-/* Environment sub-layers: a floating window over everything, top of the list draws on top. */
-#dlg-envl{position:fixed;top:64px;left:50%;transform:translateX(-50%);margin:0;z-index:60;width:min(340px,94vw);
-  max-height:calc(100vh - 90px);overflow-y:auto;overscroll-behavior:contain}
-#envl-moves{display:flex;gap:6px;margin:12px 0 8px}
+/* Map layers, in the right panel with Map selected: top of the list draws on top. */
+#map-settings h2{margin-top:16px}
+#envl-moves{display:flex;gap:6px;margin:0 0 8px}
 #envl-moves button{flex:1}
 .elyr{display:flex;align-items:center;gap:8px;padding:3px 6px 3px 2px;border:1px solid transparent;border-top-color:var(--rule);cursor:pointer;user-select:none}
 .elyr.on{border-color:var(--press);box-shadow:inset 3px 0 0 var(--press);background:var(--btn-hover)}
@@ -253,8 +250,8 @@ h2:first-child{margin-top:2px}
 #pal-title{flex:1;text-align:center;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pal-arrow{padding:2px 9px;font-size:11px;line-height:1.4}
 #pal-scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 40px;position:relative;overscroll-behavior:contain}
-.pal-gh{font-size:12px;font-weight:600;color:var(--ink);margin:16px 0 8px;padding:5px 8px;border-radius:3px;background:var(--btn-hover)}
-.pal-grp:first-child .pal-gh{margin-top:8px}
+.pal-grp{padding-top:10px}
+.pal-grp+.pal-grp{margin-top:14px;border-top:1px solid var(--rule)}
 #palette,#env-palette{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pal-h{grid-column:1 / -1;font-size:11px;font-weight:600;color:var(--ink-soft);margin:6px 0 -2px;
   padding-bottom:3px;border-bottom:1px solid var(--rule)}
@@ -366,7 +363,9 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
   #pal-scroll::-webkit-scrollbar{display:none}
   .pal-grp{display:flex;gap:8px;flex:none}
   #palette,#env-palette{display:flex;gap:8px}
-  .pal-gh,.pal-h,#env-note{display:none}
+  .pal-h,#env-note{display:none}
+  .pal-grp{padding-top:0}
+  .pal-grp+.pal-grp{margin-top:0;border-top:none;border-left:1px solid var(--rule);padding-left:8px}
   .tile{flex:none;width:96px;touch-action:pan-x}
   #canvas{height:56vh;height:56svh;min-height:300px;flex:none}
   #profile-wrap{height:112px}
@@ -376,6 +375,7 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
   .iconctl{width:34px;height:34px;font-size:17px}
   .iconctl svg{width:19px;height:19px}
   #layers{right:54px}
+  #prof-min{width:34px;height:24px;top:2px}
   /* the help button sits at the foot of the page on a phone, not over the palette */
   #help-btn{position:static;margin:16px 0 0 auto;display:grid}
   #help{bottom:auto;top:10px;max-height:calc(100vh - 20px)}
@@ -431,8 +431,8 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
     <button type="button" class="pal-arrow" id="pal-next" aria-label="Next group">&#9654;</button>
   </div>
   <div id="pal-scroll">
-    <section class="pal-grp" data-g="track" aria-label="Track features"><div class="pal-gh">Track features</div><div id="palette" aria-label="Drag onto the track"></div></section>
-    <section class="pal-grp" data-g="env" aria-label="Environment"><div class="pal-gh">Environment</div><div id="env-palette" aria-label="Drag onto the plan"></div></section>
+    <section class="pal-grp" data-g="track" aria-label="Track features"><div id="palette" aria-label="Drag onto the track"></div></section>
+    <section class="pal-grp" data-g="env" aria-label="Environment"><div id="env-palette" aria-label="Drag onto the plan"></div></section>
   </div>
 </div>
 
@@ -453,7 +453,7 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
           <span class="nm"><span>Design</span><small id="ly-design-sub"></small></span></div>
         <div class="lyr" data-l="env"><button class="eye" aria-label="Show environment"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7S18.5 19 12 19 1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path class="slash" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
           <span class="sw" style="background:var(--env-grass);border:3px solid var(--env-tree)"></span>
-          <span class="nm"><span>Environment</span><small id="ly-env-sub"></small></span><button class="act sub" id="ly-env-act" title="Environment layers: order and visibility" aria-label="Environment layers" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="m2.5 12 9.5 5 9.5-5"/><path d="m2.5 16 9.5 5 9.5-5"/></svg></button></div>
+          <span class="nm"><span>Environment</span><small id="ly-env-sub"></small></span></div>
         <div class="lyr" data-l="photo"><button class="eye" aria-label="Show photo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7S18.5 19 12 19 1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path class="slash" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
           <span class="sw" id="ly-photo-sw"></span>
           <span class="nm"><span>Photo</span><small id="ly-photo-sub"></small></span><button class="act" id="ly-photo-act"></button></div>
@@ -480,13 +480,12 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
 <div class="rail right">
   <div id="sel-panel"></div>
   <div id="track-panel">
-    <h2>Editing</h2>
     <div id="lines-list" role="list" aria-label="Layers to edit"></div>
     <div class="btnrow" id="lines-add"><button type="button" id="ln-new">New track</button></div>
     <div id="map-settings" hidden>
-      <p class="note">Drag trees, rocks, paths, fences, walls, water and ground from the left. Tap an object on the plan to edit it. The tracks are locked while Map is selected.</p>
-      <div id="map-stats"></div>
-      <div class="btnrow"><button type="button" id="map-order">Order and visibility</button></div>
+      <h2>Map layers</h2>
+      <div id="envl-moves"><button type="button" id="envl-up" aria-label="Move up">&#9650; Up</button><button type="button" id="envl-down" aria-label="Move down">&#9660; Down</button></div>
+      <div id="envl-list" role="listbox" aria-label="Map layers, top draws on top"></div>
     </div>
     <div id="line-settings">
     <div class="seg" role="group" aria-label="Layout" style="margin-top:12px">
@@ -558,7 +557,7 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
       <li>Water, steep ground and terrain: tap the tile, then <b>drag round the outline to paint the area</b>, or tap for a ready-made shape. Tap an area to select it, then drag it to move it or drag its points to reshape it. <b>Redraw</b> paints a new outline.</li>
       <li>To remove a point, right-click it, or hold it and tap the red <b>&times;</b>.</li>
       <li>The panel on the right sets the name, kind, size or scale, rotation and flip. Hold an object to delete it.</li>
-      <li>The stacked-squares button on the Environment row in Layers (or <b>Order and visibility</b> under Map) sets which kinds draw on top, and hides kinds you don't want to see.</li>
+      <li>With <b>Map</b> picked, <b>Map layers</b> on the right lists every kind, top drawing on top. Tap one, then <b>Up</b> or <b>Down</b> to move it; its eye shows or hides it. The Environment eye in Layers shows or hides the whole map.</li>
       <li>If the track runs into a tree, rock, fence, wall, water or steep ground, the <b>!</b> badge says so. Riding over terrain is fine.</li>
     </ul>
 
@@ -633,14 +632,6 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
     </div>
     <div class="btnrow"><button id="g-here">Use my location</button><button id="x-gpx" class="primary">GPX</button></div>
     <p class="note">The site location is the plan's 0,0. GPX carries the centreline with heights and a waypoint per feature.</p>
-  </div>
-</dialog>
-
-<dialog id="dlg-envl" aria-label="Environment layers">
-  <div class="dlg-hdr">Environment layers<button class="x" data-close aria-label="Close">&times;</button></div>
-  <div class="dlg-body">
-    <div id="envl-moves"><button type="button" id="envl-up">&#9650; Up</button><button type="button" id="envl-down">&#9660; Down</button></div>
-    <div id="envl-list" role="listbox" aria-label="Environment layers"></div>
   </div>
 </dialog>
 
@@ -3791,7 +3782,6 @@ function placeGeom(g){
   return g;
 }
 $('ln-new').onclick=()=>addLine(true);
-$('map-order').onclick=()=>{ const d=$('dlg-envl'); if(!d.open) d.show(); syncEnvLayers(); };
 /* The profile folds down to one line. */
 function setProfMin(min){
   $('profile-wrap').classList.toggle('min',min); const b=$('prof-min');
@@ -3802,7 +3792,7 @@ function setProfMin(min){
 $('prof-min').onclick=()=>setProfMin(!$('profile-wrap').classList.contains('min'));   // a loop; Loop/Line below switches it
 function refreshTrackPanel(){
   syncLines();
-  $('line-settings').hidden=envMode(); $('map-settings').hidden=!envMode();
+  $('line-settings').hidden=envMode(); $('map-settings').hidden=!envMode(); syncEnvLayers();
   const g=D.geom;
   $('t-loop').setAttribute('aria-pressed',String(!!g.closed)); $('t-line').setAttribute('aria-pressed',String(!g.closed));
   if(document.activeElement!==$('t-width')) $('t-width').value=f1(g.width); $('t-width-r').value=g.width;
@@ -3813,7 +3803,7 @@ function refreshTrackPanel(){
   if(document.activeElement!==$('d-designer')) $('d-designer').value=D._meta.designer||'';
   updateLive();
 }
-let lastStatsHtml='', lastMapHtml='';
+let lastStatsHtml='';
 function updateLive(){
   if(!stats) return;
   const st=(l,v,cls='')=>`<div class="stat ${cls}"><span>${l}</span><b>${v}</b></div>`;
@@ -3821,10 +3811,6 @@ function updateLive(){
     st('Dirt, rough',(stats.volume<10?f1(stats.volume):Math.round(stats.volume))+' m³')+
     st('Features · berms',stats.features+' · '+stats.berms);
   if(h!==lastStatsHtml){ lastStatsHtml=h; $('stats').innerHTML=h; }
-  if(envMode()){
-    const mh=ENV_CATS.map(([c,l])=>[l,D.env.filter(o=>ENV[o.type].cat===c).length]).filter(z=>z[1]).map(([l,n])=>st(l,n)).join('')||'<p class="note">Nothing on the map yet.</p>';
-    if(mh!==lastMapHtml){ lastMapHtml=mh; $('map-stats').innerHTML=mh; }
-  }
   const pb=D.lines[D.active].name+' · Profile · '+f1(T.length)+' m '+(T.closed?'loop':'line');
   if($('prof-bar').textContent!==pb) $('prof-bar').textContent=pb;
   const li=document.querySelector('.ln-row.on:not(.map-row) small'), lt=f1(T.length)+' m '+(T.closed?'loop':'line');
@@ -4268,7 +4254,7 @@ document.querySelectorAll('.lyr .eye').forEach(b=>b.onclick=()=>{
 let envlSel=null;
 const EYE_SVG=document.querySelector('.lyr .eye svg').outerHTML;
 function syncEnvLayers(){
-  const L=$('envl-list'); if(!$('dlg-envl').open) return;
+  const L=$('envl-list'); if(!envMode()) return;
   L.innerHTML='';
   const st=envStack();
   for(const t of st.slice().reverse()){
@@ -4298,7 +4284,6 @@ function moveKind(d){
 }
 $('envl-up').onclick=()=>moveKind(1);     // up the list is up the stack
 $('envl-down').onclick=()=>moveKind(-1);
-$('ly-env-act').onclick=()=>{ const d=$('dlg-envl'); if(d.open){ d.close(); return; } d.show(); syncEnvLayers(); };
 
 function setLayersOpen(o){ $('layers').classList.toggle('open',o); $('layers-btn').setAttribute('aria-expanded',String(o)); }
 $('layers-btn').onclick=()=>setLayersOpen(!$('layers').classList.contains('open'));

@@ -102,9 +102,8 @@ palette groups, `ENV_LAYER` for the default draw order: terrain, water,
 steep, rocks, walls, fences, trees). The `lake` type is shown as "Water"
 (the id stays `lake` so files keep working). There is no river any more;
 `normEnv` drops one from an old file.
-- **Sub-layers**: the stacked-squares button on the Environment layer row
-  opens `#dlg-envl`, a non-modal floating window listing every kind, top of
-  the list on top. Tap a row, then Up/Down (`moveKind`); the eye hides that
+- **Map layers**: with Map picked, the right panel lists every kind
+  (`#envl-list`, `syncEnvLayers`), top of the list on top. Tap a row, then Up/Down (`moveKind`); the eye hides that
   kind. Stored as `cfg.envStack` (every type, bottom to top, filled in by
   `envStack()`) and `cfg.envHidden` — view settings, not undo steps.
   `envOrder` sorts by the stack and leaves hidden kinds out, so they are
@@ -124,10 +123,10 @@ steep, rocks, walls, fences, trees). The `lake` type is shown as "Water"
   (the active line) or `'env'` (the Map); `setPalTab` switches. Map = env
   editing, every track locked (handles shown as tags, `hitTest` not used);
   a line = env not hit-tested at all. Line settings (`#line-settings`) and
-  map settings (`#map-settings`: counts, Order and visibility) swap.
+  map settings (`#map-settings`: the Map layers list) swap.
 - The **left rail** is one scrolling list of groups (`.pal-grp`: Track
-  features, Environment with sub-headings). `#pal-title` names the group in
-  view (`palCurrent`, on scroll); the arrows jump groups (`scrollToGroup`).
+  features, Environment with sub-headings; no group label inside the list).
+  `#pal-title` names the group in view (`palCurrent`, on scroll); the arrows jump groups (`scrollToGroup`).
   Choosing a layer scrolls to its group. A tile from the other group switches
   layer first (`ensureLayerFor`; a track tile also picks the line it lands
   nearest). On a phone the list scrolls sideways.
@@ -167,7 +166,7 @@ steep, rocks, walls, fences, trees). The `lake` type is shown as "Water"
 
 ## Profile strip
 
-The arrow at its top right (`#prof-min`, `setProfMin`, remembered in
+The arrow at its top right, in line with the zoom buttons (`#prof-min`, `setProfMin`, remembered in
 localStorage) folds it to one row (`#prof-bar`: line name, length).
 
 ## Defaults and research
