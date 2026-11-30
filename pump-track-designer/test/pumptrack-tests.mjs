@@ -6,7 +6,7 @@ const m=new Function(eng+'\nreturn {DEG,FEATURES,SIZES,TEMPLATES,buildTrack,poin
   'spansOf,findSlot,issuesOf,zAt,profileOf,profZ,profHeight,defaultParams,sizedParams,normParams,statsOf,'+
   'insertNode,removeNode,toLatLon,fromLatLon,toGPX,parseGPX,gpxToDesign,traceTrack,toCSV,parseCSV,profileCSV,'+
   'normGeom,dist,bermRoller,llCentroid,anchorGeo,refPolyline,polyLen,setHipTurn,normHip,setCornerKind,cornerPoint,crc32,zipStore,unzip,packDesign,readBundle,groundAt,zTop,placeAtS,traceOnTrack,'+
-  'ENV,makeEnv,normEnv,envToWorld,envToLocal,envPts,envClashes,joinEnvLines,envFromStroke,polyArea,inPoly};')();
+  'ENV,makeEnv,normEnv,envPathClashes,cleanName,envToWorld,envToLocal,envPts,envClashes,joinEnvLines,envFromStroke,polyArea,inPoly};')();
 
 let fails=0;
 const ok=(name,cond,info='')=>{console.log((cond?'  pass  ':'  FAIL  ')+name+(info?'   '+info:''));if(!cond)fails++};
@@ -370,6 +370,14 @@ ok('a bundle re-zipped inside a folder still opens', m.readBundle(nested).photo.
   const painted=m.envFromStroke('lake',stroke,.05,7);
   ok('a lake painted freehand is simplified and keeps its area', painted&&painted.pts.length<60&&near(m.polyArea(m.envPts(painted)),Math.PI*25,2)&&near(painted.x,30,.6),
     painted?painted.pts.length+' points':'none');
+  const named=m.normGeom({v:2,closed:false,width:1.5,nodes:[{x:0,y:0,name:' Drop in\n'},{x:20,y:0}],features:[{type:'roller',leg:0,t:.5,name:'Roller A'},{type:'roller',leg:0,t:.2,name:5}]});
+  ok('feature and corner names survive loading, tidied', named.nodes[0].name==='Drop in'&&!('name' in named.nodes[1])&&named.features[0].name==='Roller A'&&!('name' in named.features[1]));
+  ok('object names survive loading, 40 characters at most', m.normEnv([{type:'boulder',name:'x'.repeat(60)}])[0].name.length===40);
+  const pth={type:'footpath',x:0,y:0,rot:0,s:1,flip:false,seed:1,w:1.2,pts:[{x:-10,y:0},{x:10,y:0}]};
+  const trees=[pth,m.makeEnv('conifer',{x:3,y:.5},1),m.makeEnv('conifer',{x:-3,y:3},1),m.makeEnv('bush',{x:6,y:0},1)];
+  const pc=m.envPathClashes(trees);
+  ok('a push-up path through a trunk is flagged; under a canopy or through a bush is not', pc.length===1&&pc[0].env===0&&/trunk/.test(pc[0].msg), JSON.stringify(pc.map(q=>q.msg)));
+  ok('a push-up path is a line with a width, drawn in the Paths group', m.ENV.footpath.cat==='path'&&m.makeEnv('footpath',{x:0,y:0},1).w===1.2);
   ok('a scribble too small to be an area is refused', m.envFromStroke('lake',[{x:0,y:0},{x:.01,y:0},{x:0,y:.01}],.05,1)===null);
 }
 

@@ -68,7 +68,8 @@
   --label-bg:rgba(255,255,255,.94); --label-ink:#16202a;
   /* Environment: what is already on the site, drawn under the track. */
   --env-tree:#4a8a3f; --env-tree-hi:#78b35a; --env-conifer:#2d6438; --env-trunk:#6b4a2b; --env-shadow:rgba(20,30,20,.18);
-  --env-rock:#a3abb0; --env-rock-hi:#cfd5d8; --env-rock-edge:#5a646b;
+  --env-rock:#a3abb0; --env-rock-hi:#d3d9dc; --env-rock-dark:#7b858c; --env-rock-edge:#4f5960;
+  --env-path:#a39787; --env-path-ink:#7a6d5c; --env-path-edge:#6b5d4b;
   --env-water:#86c5ea; --env-water-edge:#2b7bb9; --env-wave:rgba(255,255,255,.7);
   --env-grass:#c3dd9c; --env-grass-ink:#6f9a45; --env-dirt:#dcc196; --env-dirt-ink:#9c7444; --env-stone:#d2cfc6; --env-stone-ink:#7d7a70;
   --env-steep:#b4553a; --env-steep-fill:rgba(180,85,58,.13);
@@ -89,7 +90,8 @@
   --sel:#f0abfc; --bad:#f87171; --handle:#1a191c; --handle-berm:#16a34a; --handle-ink:#dcfce7; --ref:#38bdf8; --warn:#fbbf24;
   --label-bg:rgba(20,20,22,.9); --label-ink:#dcfce7;
   --env-tree:#2f6a35; --env-tree-hi:#4f8f45; --env-conifer:#1f4d2b; --env-trunk:#7a5634; --env-shadow:rgba(0,0,0,.35);
-  --env-rock:#737a7e; --env-rock-hi:#a0a8ab; --env-rock-edge:#2a2f32;
+  --env-rock:#737a7e; --env-rock-hi:#a3abae; --env-rock-dark:#4d5357; --env-rock-edge:#24282b;
+  --env-path:#6e665c; --env-path-ink:#8f8576; --env-path-edge:#c8bba5;
   --env-water:#2a6c96; --env-water-edge:#6cc0ee; --env-wave:rgba(200,235,255,.45);
   --env-grass:#33492c; --env-grass-ink:#5c8a45; --env-dirt:#55432f; --env-dirt-ink:#93714a; --env-stone:#4a4945; --env-stone-ink:#8c897f;
   --env-steep:#f08a5d; --env-steep-fill:rgba(240,138,93,.12);
@@ -157,6 +159,18 @@ h2:first-child{margin-top:2px}
 .ln-row small{color:var(--ink-soft);font-size:11px;flex:none}
 .ln-row .x{padding:1px 7px;flex:none}
 #lines-add{margin-top:6px}
+.ln-row .map-sw{width:22px;height:22px;border-radius:3px;flex:none;background:var(--env-grass);border:3px solid var(--env-tree)}
+.ln-row .map-nm{flex:1;min-width:0;font-weight:600;padding:3px 5px}
+.ln-row.map-row{margin-top:4px}
+#map-settings[hidden],#line-settings[hidden]{display:none}
+#prof-min{position:absolute;top:3px;right:6px;z-index:2;width:22px;height:20px}
+#prof-min svg{width:14px;height:14px}
+#prof-min[aria-expanded],#prof-min[aria-expanded]:hover{background:var(--icon-off-bg);color:var(--icon-off-fg)}
+#prof-bar{display:none;position:absolute;left:14px;right:40px;top:6px;font:600 11px var(--sans);color:var(--ink-soft);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#profile-wrap.min{height:28px}
+#profile-wrap.min #profile{display:none}
+#profile-wrap.min #prof-bar{display:block}
 .note{font-size:11px;color:var(--ink-soft);margin:8px 0 0}
 .seg{display:flex;gap:0}
 .seg button{flex:1;border-radius:0;margin-left:-1px}
@@ -214,7 +228,7 @@ h2:first-child{margin-top:2px}
 /* Environment sub-layers: a floating window over everything, top of the list draws on top. */
 #dlg-envl{position:fixed;top:64px;left:50%;transform:translateX(-50%);margin:0;z-index:60;width:min(340px,94vw);
   max-height:calc(100vh - 90px);overflow-y:auto;overscroll-behavior:contain}
-#envl-moves{display:flex;gap:6px;margin:10px 0 8px}
+#envl-moves{display:flex;gap:6px;margin:12px 0 8px}
 #envl-moves button{flex:1}
 .elyr{display:flex;align-items:center;gap:8px;padding:3px 6px 3px 2px;border:1px solid transparent;border-top-color:var(--rule);cursor:pointer;user-select:none}
 .elyr.on{border-color:var(--press);box-shadow:inset 3px 0 0 var(--press);background:var(--btn-hover)}
@@ -232,10 +246,16 @@ h2:first-child{margin-top:2px}
 #profile{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 
 /* ---- palette ---- */
-#pal-tabs{margin:0 0 12px}
-#pal-tabs button{flex:1}
+/* Left rail: every feature in one scrolling list, in groups. The head names
+   the group in view; its arrows jump to the previous or next group. */
+.rail.left{display:flex;flex-direction:column;overflow:hidden;padding:0}
+#pal-head{display:flex;align-items:center;gap:6px;padding:9px 10px 8px;border-bottom:1px solid var(--rule);flex:none}
+#pal-title{flex:1;text-align:center;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pal-arrow{padding:2px 9px;font-size:11px;line-height:1.4}
+#pal-scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 40px;position:relative;overscroll-behavior:contain}
+.pal-gh{font-size:12px;font-weight:600;color:var(--ink);margin:16px 0 8px;padding:5px 8px;border-radius:3px;background:var(--btn-hover)}
+.pal-grp:first-child .pal-gh{margin-top:8px}
 #palette,#env-palette{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#palette[hidden],#env-palette[hidden]{display:none}
 .pal-h{grid-column:1 / -1;font-size:11px;font-weight:600;color:var(--ink-soft);margin:6px 0 -2px;
   padding-bottom:3px;border-bottom:1px solid var(--rule)}
 .pal-h:first-child{margin-top:0}
@@ -337,13 +357,16 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
   #stage{order:-1}
   #tools-nav{order:-2}
   .rail{overflow:visible}
-  .rail.left{border-right:none;border-top:1px solid var(--rule);padding:10px 0 10px 10px;
+  .rail.left{border-right:none;border-top:1px solid var(--rule);padding:8px 0 10px 0;
     position:sticky;bottom:0;z-index:8;box-shadow:0 -6px 18px rgba(0,0,0,.18)}
   .rail.right{border-left:none;border-top:1px solid var(--rule);padding-bottom:30vh}
-  #palette,#env-palette{display:flex;gap:8px;overflow-x:auto;padding-right:10px;scrollbar-width:none}
-  #palette::-webkit-scrollbar,#env-palette::-webkit-scrollbar{display:none}
-  #pal-tabs{margin:0 10px 8px 0}
-  .pal-h,#env-note{display:none}
+  .rail.left{display:block}
+  #pal-head{padding:0 10px 6px;border-bottom:none}
+  #pal-scroll{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:0 10px;scrollbar-width:none}
+  #pal-scroll::-webkit-scrollbar{display:none}
+  .pal-grp{display:flex;gap:8px;flex:none}
+  #palette,#env-palette{display:flex;gap:8px}
+  .pal-gh,.pal-h,#env-note{display:none}
   .tile{flex:none;width:96px;touch-action:pan-x}
   #canvas{height:56vh;height:56svh;min-height:300px;flex:none}
   #profile-wrap{height:112px}
@@ -402,12 +425,15 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
 </div>
 
 <div class="rail left">
-  <div class="seg" id="pal-tabs" role="group" aria-label="Palette">
-    <button type="button" id="tab-track" aria-pressed="true">Track features</button>
-    <button type="button" id="tab-env" aria-pressed="false">Environment</button>
+  <div id="pal-head">
+    <button type="button" class="pal-arrow" id="pal-prev" aria-label="Previous group">&#9664;</button>
+    <span id="pal-title" aria-live="polite">Track features</span>
+    <button type="button" class="pal-arrow" id="pal-next" aria-label="Next group">&#9654;</button>
   </div>
-  <div id="palette" aria-label="Drag onto the track"></div>
-  <div id="env-palette" aria-label="Drag onto the plan" hidden></div>
+  <div id="pal-scroll">
+    <section class="pal-grp" data-g="track" aria-label="Track features"><div class="pal-gh">Track features</div><div id="palette" aria-label="Drag onto the track"></div></section>
+    <section class="pal-grp" data-g="env" aria-label="Environment"><div class="pal-gh">Environment</div><div id="env-palette" aria-label="Drag onto the plan"></div></section>
+  </div>
 </div>
 
 <div id="stage">
@@ -447,14 +473,22 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
     </div>
     <div id="msg" role="alert"></div>
   </div>
-  <div id="profile-wrap"><canvas id="profile" aria-label="Track profile"></canvas></div>
+  <div id="profile-wrap"><canvas id="profile" aria-label="Track profile"></canvas><span id="prof-bar"></span>
+    <button type="button" class="iconctl" id="prof-min" aria-expanded="true" aria-controls="profile" title="Minimise the profile" aria-label="Minimise the profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
 </div>
 
 <div class="rail right">
   <div id="sel-panel"></div>
   <div id="track-panel">
-    <div id="lines-list" role="list" aria-label="Lines"></div>
+    <h2>Editing</h2>
+    <div id="lines-list" role="list" aria-label="Layers to edit"></div>
     <div class="btnrow" id="lines-add"><button type="button" id="ln-new">New track</button></div>
+    <div id="map-settings" hidden>
+      <p class="note">Drag trees, rocks, paths, fences, walls, water and ground from the left. Tap an object on the plan to edit it. The tracks are locked while Map is selected.</p>
+      <div id="map-stats"></div>
+      <div class="btnrow"><button type="button" id="map-order">Order and visibility</button></div>
+    </div>
+    <div id="line-settings">
     <div class="seg" role="group" aria-label="Layout" style="margin-top:12px">
       <button id="t-loop" aria-pressed="true">Loop</button>
       <button id="t-line" aria-pressed="false">Line</button>
@@ -467,6 +501,7 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
     </div>
     <p class="note">Shape the ground in the profile strip: drag a point, tap the dashed line to add one, hold a point to remove it.</p>
     <div id="stats"></div>
+    </div>
     <h2>Design</h2>
     <label class="lbl">Name<input type="text" id="d-name" placeholder="Untitled track" autocomplete="off"></label>
     <label class="lbl">Designer<input type="text" id="d-designer" autocomplete="off"></label>
@@ -509,24 +544,27 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
     <ul>
       <li>Drag a tile from the left onto a straight, or tap a tile and then tap the track. Rollers, table tops, doubles, step ups and downs, drops, a wooden drop and a start hill go on straights.</li>
       <li><b>Berm</b> and <b>Berm + roller</b> go on a corner. <b>Hip</b> on a corner turns it into a hip jump; on a straight it adds a 45° hip there.</li>
-      <li>Tap a feature to set its size (S, M, L, XL) or each dimension. The diagram shows its side view. Drag it along the track to move it.</li>
+      <li>Tap a feature to name it or set its size (S, M, L, XL) or each dimension. Names show on the plan with the Labels layer. The diagram shows its side view. Drag it along the track to move it.</li>
       <li>Features keep their place on their straight as you reshape the track.</li>
     </ul>
 
     <h2>Environment</h2>
     <ul>
-      <li>The <b>Environment</b> tab at the top left holds what is already on the site: trees, rocks, fences, walls, water, steep ground and terrain. They draw under the track.</li>
-      <li>While that tab is open you edit the environment and the track is locked; <b>Track features</b> switches back.</li>
+      <li><b>Editing</b> at the top right lists your track lines and the <b>Map</b>. Tap one to edit it; everything else is locked. The Map is what is already on the site: paths, trees, rocks, fences, walls, water, steep ground and terrain. It draws under the track.</li>
+      <li>The list on the left holds every feature in groups. Its title is the group in view; the arrows jump between groups. Picking a layer on the right scrolls it to the matching group, and dropping a tile from the other group switches layer for you.</li>
+      <li>The <b>push-up path</b> (under Paths) is a footpath for pushing back up. Draw it like a fence and set its width. It goes under tree canopies; a warning shows if it runs through a trunk.</li>
       <li>Trees and rocks: drag a tile onto the plan, or tap a tile and keep tapping the plan to plant several. Drag one to move it.</li>
-      <li>Fences and walls: tap the tile, then <b>drag on the plan to draw the line</b>, or tap for a straight piece. Drop one by the end of a fence of the same kind and it carries on from there. Drag a post to move it, a <b>+</b> between posts to add one, or the <b>+</b> past an end to extend it. Drag an end onto another end to join two lines, or onto its own other end to close it round.</li>
+      <li>Paths, fences and walls: tap the tile, then <b>drag on the plan to draw the line</b>, or tap for a straight piece. Drop one by the end of a fence of the same kind and it carries on from there. Drag a post to move it, a <b>+</b> between posts to add one, or the <b>+</b> past an end to extend it. Drag an end onto another end to join two lines, or onto its own other end to close it round.</li>
       <li>Water, steep ground and terrain: tap the tile, then <b>drag round the outline to paint the area</b>, or tap for a ready-made shape. Tap an area to select it, then drag it to move it or drag its points to reshape it. <b>Redraw</b> paints a new outline.</li>
-      <li>The panel on the right sets the kind, size or scale, rotation and flip. Hold an object, or a post, to delete it.</li>
+      <li>To remove a point, right-click it, or hold it and tap the red <b>&times;</b>.</li>
+      <li>The panel on the right sets the name, kind, size or scale, rotation and flip. Hold an object to delete it.</li>
+      <li>The stacked-squares button on the Environment row in Layers (or <b>Order and visibility</b> under Map) sets which kinds draw on top, and hides kinds you don't want to see.</li>
       <li>If the track runs into a tree, rock, fence, wall, water or steep ground, the <b>!</b> badge says so. Riding over terrain is fine.</li>
     </ul>
 
     <h2>Ground and height</h2>
     <ul>
-      <li>The strip under the plan is the side view along the track. The shaded area is the <b>ground</b>; features sit on top of it.</li>
+      <li>The strip under the plan is the side view along the track. The arrow at its top right folds it down to one line. The shaded area is the <b>ground</b>; features sit on top of it.</li>
       <li>Set the ground height at the start and end on the right (a loop ends where it started). In between it runs in a straight line.</li>
       <li>In the strip, <b>tap the dashed ground line</b> to add a point, <b>drag</b> a point up, down or along, and <b>hold</b> one to remove it. Squares are the start and end.</li>
       <li>With a GPX trace loaded, its heights show as blue dots in the strip wherever the walk passed within 5&nbsp;m of the line. Drag your ground points to match them, ignoring obvious GPS jumps. The trace layer's eye shows and hides them too.</li>
@@ -601,7 +639,6 @@ dialog::backdrop{background:rgba(10,12,14,.5)}
 <dialog id="dlg-envl" aria-label="Environment layers">
   <div class="dlg-hdr">Environment layers<button class="x" data-close aria-label="Close">&times;</button></div>
   <div class="dlg-body">
-    <p class="note">Top of the list draws on top. Tap a layer, then move it up or down. The eye shows or hides it.</p>
     <div id="envl-moves"><button type="button" id="envl-up">&#9650; Up</button><button type="button" id="envl-down">&#9660; Down</button></div>
     <div id="envl-list" role="listbox" aria-label="Environment layers"></div>
   </div>
@@ -1522,6 +1559,8 @@ function profileCSV(T,spans,geo){
 /* ---------- design file ----------
    Same shape as the suspension designer's: _meta plus the design, layered
    over the defaults on load so an older file keeps working. */
+/* A name the user gave a feature, corner or object: one line, 40 characters. */
+function cleanName(v){ return typeof v==='string'?v.replace(/[\r\n\t]+/g,' ').trim().slice(0,40):''; }
 function normGeom(g){
   g=g||{};
   const normNode=p=>{
@@ -1530,6 +1569,7 @@ function normGeom(g){
     if(p.turn===1||p.turn===-1) o.turn=p.turn;
     if(+p.rWant>0) o.rWant=+p.rWant;
     if(p.hip||o.berm==='hip') o.hip=normHip(p.hip);
+    const nm=cleanName(p.name); if(nm) o.name=nm;
     return o;
   };
   let nodes=(Array.isArray(g.nodes)?g.nodes:[]).map(normNode);
@@ -1542,7 +1582,8 @@ function normGeom(g){
   const legsN=g.closed&&nodes.length>=2?nodes.length:Math.max(0,nodes.length-1);
   const features=feats
     .filter(f=>f&&FEATURES[f.type]&&legsN>0)
-    .map(f=>({type:f.type,leg:clamp(Math.round(+f.leg||0),0,legsN-1),t:clamp(+f.t||0,0,1),p:normParams(f.type,f.p)}));
+    .map(f=>{ const o={type:f.type,leg:clamp(Math.round(+f.leg||0),0,legsN-1),t:clamp(+f.t||0,0,1),p:normParams(f.type,f.p)};
+      const nm=cleanName(f.name); if(nm) o.name=nm; return o; });
   return {v:2,closed:!!g.closed,width:clamp(+g.width||1.5,0.6,6),nodes,features,
     ground:normGround(g.ground,legsN,nodes.length)};
 }
@@ -1728,6 +1769,7 @@ function readBundle(entries){
    (water, steep ground, terrain) also has `pts` in its own frame, so rotating,
    scaling and flipping the whole thing is just the pose. */
 const ENV={
+  footpath:  {cat:'path', geo:'line', name:'Push-up path', len:8, w:1.2},
   conifer:   {cat:'tree', geo:'point',name:'Conifer',      base:5},
   deciduous: {cat:'tree', geo:'point',name:'Deciduous',    base:7},
   bush:      {cat:'tree', geo:'point',name:'Bush',         base:2},
@@ -1745,9 +1787,9 @@ const ENV={
   dirt:      {cat:'terrain',geo:'area',name:'Dirt',        rx:7, ry:5},
   loosestone:{cat:'terrain',geo:'area',name:'Loose stone', rx:6, ry:4.5}
 };
-const ENV_CATS=[['tree','Trees'],['rock','Rocks'],['fence','Fences'],['wall','Walls'],['water','Water'],['steep','Steep ground'],['terrain','Terrain']];
+const ENV_CATS=[['path','Paths'],['tree','Trees'],['rock','Rocks'],['fence','Fences'],['wall','Walls'],['water','Water'],['steep','Steep ground'],['terrain','Terrain']];
 // drawn bottom to top; hit tests go top to bottom
-const ENV_LAYER={terrain:0,water:1,steep:2,rock:3,wall:4,fence:5,tree:6};
+const ENV_LAYER={terrain:0,water:1,steep:2,rock:3,wall:4,fence:5,path:6,tree:7};
 const ENV_MAX=600;
 function rng32(seed){ let a=seed>>>0||1; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1);
   t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
@@ -1786,6 +1828,7 @@ function normEnv(list){
     }
     if(E.w) n.w=num(o.w,E.w,.05,60);
     if(E.h) n.h=num(o.h,E.h,.1,50);
+    const nm=cleanName(o.name); if(nm) n.name=nm;
     out.push(n);
   }
   return out;
@@ -1825,7 +1868,25 @@ function envExtent(o){
   for(const p of w){ e.x0=Math.min(e.x0,p.x-h); e.y0=Math.min(e.y0,p.y-h); e.x1=Math.max(e.x1,p.x+h); e.y1=Math.max(e.y1,p.y+h); }
   return e;
 }
-function envLabel(o,i){ return ENV[o.type].name+(i!=null?' '+(i+1):''); }
+function envLabel(o,i){ return o.name||ENV[o.type].name+(i!=null?' '+(i+1):''); }
+/* Catmull-Rom through the points, so a drawn path or an organic outline
+   passes through every handle. Returns dense plan points. */
+function crDense(w,closed,ds){
+  const n=w.length; if(n<3) return w.slice();
+  const out=[], P=i=>closed?w[(i+n)%n]:w[clamp(i,0,n-1)], segs=closed?n:n-1;
+  for(let i=0;i<segs;i++){
+    const p0=P(i-1),p1=P(i),p2=P(i+1),p3=P(i+2), m=clamp(Math.ceil(dist(p1,p2)/ds),1,40);
+    for(let j=0;j<m;j++){
+      const t=j/m, t2=t*t, t3=t2*t, f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
+      out.push(V(f(p0.x,p1.x,p2.x,p3.x),f(p0.y,p1.y,p2.y,p3.y)));
+    }
+  }
+  if(!closed) out.push(w[n-1]);
+  return out;
+}
+/* The line an object occupies on the ground: a path is drawn smooth. */
+function envLine(o){ const w=envPts(o); return ENV[o.type].cat==='path'?crDense(w,!!o.closed,.4):w; }
+const trunkOf=o=>clamp(envRadius(o)*.18,.2,1);
 /* Where the track runs into something it can't go through. Terrain is
    ground cover, so riding over it is fine. Each is a warning: the site may
    be cleared or the fence moved, but the designer should know. */
@@ -1840,22 +1901,36 @@ function envClashes(T,env){
     let hit=false;
     if(E.geo==='point'){
       // a tree is in the way at its trunk; a bush or rock across most of its width
-      const R=envRadius(o), reach=E.cat==='tree'&&o.type!=='bush'?clamp(R*.18,.2,1):R*.8, c=V(o.x,o.y);
+      const R=envRadius(o), reach=E.cat==='tree'&&o.type!=='bush'?trunkOf(o):R*.8, c=V(o.x,o.y);
       hit=pts.some(p=>dist(p,c)<hw+reach);
     } else if(E.geo==='line'){
-      const w=envPts(o), reach=hw+envWidth(o)/2;
+      const w=envLine(o), reach=hw+envWidth(o)/2;
       hit=pts.some(p=>polyDist(p,w,o.closed)<reach);
     } else {
       const w=envPts(o);
       hit=pts.some(p=>inPoly(p,w)||polyDist(p,w,true)<hw*.5);
     }
     if(!hit) return;
-    const nm=envLabel(o,i).toLowerCase();
-    const msg=E.cat==='fence'||E.cat==='wall'?`The track crosses ${nm}`
+    const nm=o.name||envLabel(o,i).toLowerCase();
+    const msg=E.cat==='fence'||E.cat==='wall'||E.cat==='path'?`The track crosses ${nm}`
       :E.cat==='water'?`The track runs into ${nm}`
       :E.cat==='steep'?`The track runs over ${nm}, which can't be ridden`
       :`The track runs into ${nm}`;
     out.push({kind:'env',env:i,msg});
+  });
+  return out;
+}
+/* A path may pass under a tree's canopy but not through its trunk. */
+function envPathClashes(env){
+  const out=[]; if(!env) return out;
+  env.forEach((o,i)=>{
+    if(!ENV[o.type]||ENV[o.type].cat!=='path') return;
+    const w=envLine(o), hw=envWidth(o)/2;
+    env.forEach((t,j)=>{
+      if(!ENV[t.type]||ENV[t.type].cat!=='tree'||t.type==='bush') return;
+      if(polyDist(V(t.x,t.y),w,o.closed)<hw+trunkOf(t))
+        out.push({kind:'env',env:i,msg:`${envLabel(o,i)} runs through the trunk of ${t.name||envLabel(t,j).toLowerCase()}`});
+    });
   });
   return out;
 }
@@ -1907,7 +1982,7 @@ function readColours(){
   for(const k of ['paper','grid','grid2','ink','ink-soft','rule','panel','press','trk','trk-edge','chev','up','down',
     'flat','gap','wood','wood-line','berm','berm-tick','berm-face','sel','bad','handle','handle-berm','handle-ink',
     'label-bg','label-ink','ref']) COL[k]=cs.getPropertyValue('--'+k).trim();
-  for(const k of ['tree','tree-hi','conifer','trunk','shadow','rock','rock-hi','rock-edge','water','water-edge','wave',
+  for(const k of ['tree','tree-hi','conifer','trunk','shadow','rock','rock-hi','rock-dark','rock-edge','path','path-ink','path-edge','water','water-edge','wave',
     'grass','grass-ink','dirt','dirt-ink','stone','stone-ink','steep','steep-fill','metal','wall','wall-edge','brick','brick-edge'])
     COL['env-'+k]=cs.getPropertyValue('--env-'+k).trim();
 }
@@ -1948,7 +2023,8 @@ function recompute(){
   D.geom.nodes.forEach((n,i)=>{ const c=T.corners[i]; if(c&&!c.end&&!(n.rWant>0)) n.turn=c.s; });
   spans=spansOf(T,D.geom);
   issues=issuesOf(T,D.geom,spans); stats=statsOf(T,D.geom,spans);
-  if(D.cfg.layers.env!==false) issues=issues.concat(envClashes(T,D.env).filter(q=>!envHidden(D.env[q.env].type)));
+  if(D.cfg.layers.env!==false) issues=issues.concat(envClashes(T,D.env),envPathClashes(D.env))
+    .filter(q=>q.env==null||!envHidden(D.env[q.env].type));
   draw();
 }
 
@@ -2175,6 +2251,7 @@ function drawPlan(ctx,W,H,vw,o){
   if(showEnv) drawEnv(ctx,X,Y,k,o);
   if(LY.design===false||!T||!T.ok||T.length<.01){
     drawRef(ctx,X,Y,LY); if(o.main) HND={corners:[],plus:[],env:null};
+    if(showEnv&&LY.labels!==false) drawEnvNames(ctx,X,Y,k);
     if(o.main) drawEnvTop(ctx,X,Y,k,o,showEnv);
     if(o.grid) drawScaleBar(ctx,W,H,k); return;
   }
@@ -2277,10 +2354,24 @@ function drawPlan(ctx,W,H,vw,o){
       labels.push([`HIP ${Math.round(h.theta/DEG)}° · ${f1(h.hp.gap)} m`,X(p.x),Y(p.y),{size:11}]); }
   } else if(o.sel&&o.sel.kind==='node'&&T.hips.some(h=>h.i===o.sel.i)){
     const h=T.hips.find(h=>h.i===o.sel.i), p=hipLabelAt(h,h.hp.w/2*h.hp.flare+34/k);
-    labels.push([`Hip ${Math.round(h.theta/DEG)}° · gap ${f1(h.hp.gap)} m`,X(p.x),Y(p.y),{size:13,edge:COL.sel}]);
+    const nm=D.geom.nodes[h.i]&&D.geom.nodes[h.i].name;
+    labels.push([`${nm?nm+' · ':''}Hip ${Math.round(h.theta/DEG)}° · gap ${f1(h.hp.gap)} m`,X(p.x),Y(p.y),{size:13,edge:COL.sel}]);
   } else if(selF>=0&&spans[selF]){
     const sp=spans[selF], p=pointAt(T,sp.s0+sp.pr.len/2), nl=mulv(leftOf(p.dir),out), off=w/2*flareAt(sp.pr,sp.pr.len/2)+22/k;
-    labels.push([FEATURES[sp.f.type].name+' · '+f1(sp.pr.len)+' m',X(p.x+nl.x*off),Y(p.y+nl.y*off),{size:13,edge:COL.sel}]);
+    labels.push([(sp.f.name||FEATURES[sp.f.type].name)+' · '+f1(sp.pr.len)+' m',X(p.x+nl.x*off),Y(p.y+nl.y*off),{size:13,edge:COL.sel}]);
+  }
+  // names the user gave features, corners and hips: part of the Labels layer
+  if(LY.labels!==false){
+    const selHip=!o.dims&&o.sel&&o.sel.kind==='node'?o.sel.i:-1;
+    for(const sp of spans){ if(!sp||!sp.f.name||(!o.dims&&sp.i===selF)) continue;
+      const p=pointAt(T,sp.s0+sp.pr.len/2), nl=mulv(leftOf(p.dir),out), off=w/2*flareAt(sp.pr,sp.pr.len/2)+(o.dims?44:22)/k;
+      labels.push([sp.f.name,X(p.x+nl.x*off),Y(p.y+nl.y*off),{size:11}]); }
+    D.geom.nodes.forEach((n,i)=>{
+      const c=T.corners[i]; if(!n.name||!c||i===selHip&&T.hips.some(z=>z.i===i)) return;
+      const h=T.hips.find(z=>z.i===i);
+      if(h){ const p=hipLabelAt(h,h.hp.w/2*h.hp.flare+(o.dims?56:30)/k); labels.push([n.name,X(p.x),Y(p.y),{size:11}]); }
+      else labels.push([n.name,X(c.P.x),Y(c.P.y)-26,{size:11}]);
+    });
   }
   // corner handles: at the centre of each corner's circle (on the track for ends, hips and sharp corners), numbered
   const hnd={corners:[],plus:[],env:null};
@@ -2322,11 +2413,12 @@ function drawPlan(ctx,W,H,vw,o){
       hnd.corners.push({i:c.i,x,y,end:c.end});
     });
   }
+  if(showEnv&&LY.labels!==false) drawEnvNames(ctx,X,Y,k);
   if(o.main) drawEnvTop(ctx,X,Y,k,o,showEnv);
   for(const l of labels) pill(ctx,...l);
   // long-press delete button, next to the corner or feature being held
   const dt=o.main?delTarget:null;
-  const dpos=!dt?null:dt.kind==='env'?null   // drawn by drawEnvTop, which also runs with the design hidden
+  const dpos=!dt?null:dt.kind==='env'||dt.kind==='envpt'?null   // drawn by drawEnvTop, which also runs with the design hidden
     :dt.kind==='feature'?(spans[dt.i]?pointAt(T,spans[dt.i].s0+spans[dt.i].pr.len/2):null)
     :T.corners[dt.i]?T.corners[dt.i].P:null;
   if(dpos){
@@ -2360,13 +2452,19 @@ const ENV_SHORT={conifer:'Conifer',deciduous:'Deciduous',bush:'Bush',boulder:'Bo
   woodfence:'Wooden',metalfence:'Metal',wirefence:'Wire',stonewall:'Stone',brickwall:'Brick',lake:'Water',
   steepup:'Up',steepdown:'Down',grass:'Grass',dirt:'Dirt',loosestone:'Loose stone'};
 const newSeed=()=>(Math.random()*1e9)>>>0||1;
-const isLink=o=>o&&(ENV[o.type].cat==='fence'||ENV[o.type].cat==='wall');
+const isLink=o=>o&&(ENV[o.type].cat==='fence'||ENV[o.type].cat==='wall'||ENV[o.type].cat==='path');
 let envIconMode=false;
 /* Stacking: cfg.envStack lists every kind bottom to top; cfg.envHidden the
    kinds switched off. Both are view settings, like the layers, not undo steps. */
-const DEF_ENV_STACK=Object.keys(ENV).map((t,i)=>[t,i]).sort((a,b)=>ENV_LAYER[ENV[a[0]].cat]-ENV_LAYER[ENV[b[0]].cat]||a[1]-b[1]).map(z=>z[0]);
+const ENV_TOP=['bush','deciduous','conifer'];   // bottom to top: conifers end up on top
+const DEF_ENV_STACK=Object.keys(ENV).filter(t=>!ENV_TOP.includes(t)).map((t,i)=>[t,i])
+  .sort((a,b)=>ENV_LAYER[ENV[a[0]].cat]-ENV_LAYER[ENV[b[0]].cat]||a[1]-b[1]).map(z=>z[0]).concat(ENV_TOP);
+// the order before conifers went on top; a design still on it moves to the new one
+const OLD_ENV_STACK=['grass','dirt','loosestone','lake','steepup','steepdown','boulder','outcrop','stonewall','brickwall','woodfence','metalfence','wirefence','conifer','deciduous','bush'];
 function envStack(){
-  const c=D.cfg, have=Array.isArray(c.envStack)?c.envStack.filter((t,i,a)=>ENV[t]&&a.indexOf(t)===i):[];
+  const c=D.cfg;
+  let have=Array.isArray(c.envStack)?c.envStack.filter((t,i,a)=>ENV[t]&&a.indexOf(t)===i):[];
+  if(have.filter(t=>t!=='footpath').join()===OLD_ENV_STACK.join()) have=DEF_ENV_STACK.slice();
   if(have.length!==DEF_ENV_STACK.length){
     // a kind the saved order doesn't know goes in at its usual place
     for(const t of DEF_ENV_STACK) if(!have.includes(t)){
@@ -2380,21 +2478,6 @@ const envHidden=t=>!!(D.cfg.envHidden&&D.cfg.envHidden[t]);
 function envOrder(list=D.env){
   const st=envStack(), rank={}; st.forEach((t,i)=>rank[t]=i);
   return list.map((_,i)=>i).filter(i=>!envHidden(list[i].type)).sort((a,b)=>rank[list[a].type]-rank[list[b].type]||a-b);
-}
-/* Catmull-Rom through the points, so an organic outline passes through
-   every handle. Returns dense plan points. */
-function crDense(w,closed,ds){
-  const n=w.length; if(n<3) return w.slice();
-  const out=[], P=i=>closed?w[(i+n)%n]:w[clamp(i,0,n-1)], segs=closed?n:n-1;
-  for(let i=0;i<segs;i++){
-    const p0=P(i-1),p1=P(i),p2=P(i+1),p3=P(i+2), m=clamp(Math.ceil(dist(p1,p2)/ds),1,40);
-    for(let j=0;j<m;j++){
-      const t=j/m, t2=t*t, t3=t2*t, f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
-      out.push(V(f(p0.x,p1.x,p2.x,p3.x),f(p0.y,p1.y,p2.y,p3.y)));
-    }
-  }
-  if(!closed) out.push(w[n-1]);
-  return out;
 }
 function linePath(ctx,X,Y,w,closed){
   ctx.beginPath(); w.forEach((p,i)=>i?ctx.lineTo(X(p.x),Y(p.y)):ctx.moveTo(X(p.x),Y(p.y))); if(closed) ctx.closePath();
@@ -2412,7 +2495,7 @@ function alongLine(w,closed,step,fn){
    pans and zooms with the plan. Zoomed far out it is a plain fill. */
 const patCache={};
 function terrainFill(ctx,type,k,X,Y){
-  const key0=type==='loosestone'?'stone':type, base=COL['env-'+key0], ink=COL['env-'+key0+'-ink'];
+  const key0=type==='loosestone'?'stone':type==='footpath'?'path':type, base=COL['env-'+key0], ink=COL['env-'+key0+'-ink'];
   if(!envIconMode&&k<4) return base;
   const key=type+'|'+base+'|'+ink;
   let src=patCache[key];
@@ -2426,6 +2509,10 @@ function terrainFill(ctx,type,k,X,Y){
       c.lineWidth=1.6;
       for(let i=0;i<34;i++){ const x=r()*128, y=r()*128;
         at(x,y,(x,y)=>{ c.beginPath(); c.moveTo(x-3,y-4); c.lineTo(x,y+2); c.lineTo(x+3,y-4); c.moveTo(x,y+2); c.lineTo(x,y-5); c.stroke(); }); }
+    } else if(type==='footpath'){   // trodden earth with fine grit and the odd stone
+      for(let i=0;i<110;i++){ const x=r()*128, y=r()*128, rr=.5+r()*1.1; at(x,y,(x,y)=>{ c.beginPath(); c.arc(x,y,rr,0,7); c.fill(); }); }
+      c.lineWidth=1;
+      for(let i=0;i<10;i++){ const x=r()*128, y=r()*128, rr=1.8+r()*1.6; at(x,y,(x,y)=>{ c.beginPath(); c.arc(x,y,rr,0,7); c.stroke(); }); }
     } else if(type==='dirt'){
       for(let i=0;i<70;i++){ const x=r()*128, y=r()*128, rr=.8+r()*1.8; at(x,y,(x,y)=>{ c.beginPath(); c.arc(x,y,rr,0,7); c.fill(); }); }
     } else {
@@ -2450,11 +2537,31 @@ function scallop(ctx,cx,cy,R,n,ph,dep){
     const x=cx+r*Math.cos(a), y=cy-r*Math.sin(a); i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
   ctx.closePath();
 }
-function rockPoly(ctx,cx,cy,R,r){
-  const n=6+(r()*3|0), ph=r()*6, pts=[];
-  for(let j=0;j<n;j++){ const a=ph+2*Math.PI*j/n, q=R*(.72+.28*r()); pts.push([cx+Math.cos(a)*q,cy-Math.sin(a)*q]); }
-  ctx.beginPath(); pts.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath();
-  return pts;
+/* A rock: a crinkled outline (a few corners, each edge broken twice), shaded
+   in three tones away from the light, a facet line or two, a dark edge.
+   `lx, ly` is the direction of the light in the rock's own frame. */
+function shadedRock(ctx,cx,cy,R,r,lx,ly){
+  const n=7+(r()*4|0), ph=r()*6, base=[];
+  for(let j=0;j<n;j++){ const a=ph+2*Math.PI*j/n, q=R*(.74+.26*r()); base.push([cx+Math.cos(a)*q,cy-Math.sin(a)*q]); }
+  const pts=[];
+  for(let j=0;j<n;j++){
+    const [x0,y0]=base[j], [x1,y1]=base[(j+1)%n], dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy)||1;
+    pts.push([x0,y0]);
+    for(const t of [.35,.68]){ const off=(r()-.5)*.16*L; pts.push([x0+dx*t-dy/L*off,y0+dy*t+dx/L*off]); }
+  }
+  const path=(sc,ox,oy)=>{ ctx.beginPath(); pts.forEach(([x,y],j)=>{ const px=cx+(x-cx)*sc+ox, py=cy+(y-cy)*sc+oy;
+    j?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.closePath(); };
+  ctx.save();
+  path(1,0,0); ctx.fillStyle=COL['env-rock-dark']; ctx.fill(); ctx.clip();
+  path(.86,lx*R*.12,ly*R*.12); ctx.fillStyle=COL['env-rock']; ctx.fill();
+  path(.5,lx*R*.32,ly*R*.32); ctx.fillStyle=COL['env-rock-hi']; ctx.fill();
+  if(R>6){   // facets: from inside the light patch out to two corners
+    const fx=cx+lx*R*.2, fy=cy+ly*R*.2, a=base[r()*n|0], b=base[r()*n|0];
+    ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(fx,fy); ctx.lineTo(b[0],b[1]);
+    ctx.globalAlpha*=.35; ctx.strokeStyle=COL['env-rock-edge']; ctx.lineWidth=1; ctx.stroke();
+  }
+  ctx.restore();
+  path(1,0,0); ctx.strokeStyle=COL['env-rock-edge']; ctx.lineWidth=R>8?1.4:1; ctx.stroke();
 }
 function drawEnvPoint(ctx,X,Y,k,o){
   const E=ENV[o.type], R=Math.max(3,envRadius(o)*k), r=rng32(o.seed), cx=X(o.x), cy=Y(o.y);
@@ -2475,18 +2582,15 @@ function drawEnvPoint(ctx,X,Y,k,o){
     scallop(ctx,0,0,R,n,ph,bush?.22:.16); ctx.fillStyle=COL[bush?'env-tree-hi':'env-tree']; ctx.fill();
     ctx.strokeStyle=edge; ctx.lineWidth=1; ctx.stroke();
     if(!bush){ scallop(ctx,-R*.14,-R*.12,R*.62,n-2,ph+1,.18); ctx.globalAlpha*=.75; ctx.fillStyle=COL['env-tree-hi']; ctx.fill(); ctx.globalAlpha/=.75; }
-  } else if(o.type==='boulder'){
-    const pts=rockPoly(ctx,0,0,R,r); ctx.fillStyle=COL['env-rock']; ctx.fill();
-    ctx.strokeStyle=COL['env-rock-edge']; ctx.lineWidth=1.5; ctx.stroke();
-    const h=Math.floor(pts.length/2); ctx.beginPath(); ctx.moveTo(-R*.1,-R*.05);
-    for(let j=0;j<=h;j++) ctx.lineTo(...pts[(j+Math.floor(pts.length*.35))%pts.length]);
-    ctx.closePath(); ctx.fillStyle=COL['env-rock-hi']; ctx.globalAlpha*=.6; ctx.fill();
-  } else if(o.type==='outcrop'){
-    const parts=[]; for(let j=0;j<5;j++) parts.push([(r()-.5)*1.2*R,(r()-.5)*.55*R,R*(.26+.2*r())]);
-    parts.sort((a,b)=>a[1]-b[1]);
-    for(const [x,y,q] of parts){
-      rockPoly(ctx,x,y,q,r); ctx.fillStyle=COL['env-rock']; ctx.fill(); ctx.strokeStyle=COL['env-rock-edge']; ctx.lineWidth=1.3; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x-q*.4,y-q*.1); ctx.lineTo(x+q*.1,y+q*.25); ctx.strokeStyle=COL['env-rock-edge']; ctx.lineWidth=1; ctx.stroke();
+  } else if(E.cat==='rock'){
+    // light from the north west of the screen, whatever the rock's rotation or flip
+    const a=o.rot*DEG, sx=-.707, sy=-.707;
+    let lx=Math.cos(a)*sx-Math.sin(a)*sy, ly=Math.sin(a)*sx+Math.cos(a)*sy; if(o.flip) lx=-lx;
+    if(o.type==='boulder') shadedRock(ctx,0,0,R,r,lx,ly);
+    else {
+      const parts=[]; for(let j=0;j<5;j++) parts.push([(r()-.5)*1.2*R,(r()-.5)*.55*R,R*(.26+.2*r())]);
+      parts.sort((a,b)=>a[1]-b[1]);
+      for(const [x,y,q] of parts) shadedRock(ctx,x,y,q,r,lx,ly);
     }
   }
   if(E.cat==='tree'&&R>7){ ctx.beginPath(); ctx.arc(0,0,Math.max(1.5,R*.07),0,7); ctx.fillStyle=COL['env-trunk']; ctx.fill(); }
@@ -2496,7 +2600,12 @@ function drawEnvLine(ctx,X,Y,k,o){
   const E=ENV[o.type], w=envPts(o), cl=!!o.closed;
   if(w.length<2) return;
   ctx.save(); ctx.lineJoin='round'; ctx.lineCap='round';
-  if(E.cat==='wall'){
+  if(E.cat==='path'){
+    // like the bike track, quieter: a light edge, a textured grey-brown surface
+    const d=crDense(w,cl,Math.max(.25,3/k)), W=Math.max(2.5,envWidth(o)*k);
+    linePath(ctx,X,Y,d,cl); ctx.strokeStyle=COL['env-path-edge']; ctx.lineWidth=W+3.5; ctx.stroke();
+    linePath(ctx,X,Y,d,cl); ctx.strokeStyle=terrainFill(ctx,o.type,k,X,Y); ctx.lineWidth=W; ctx.stroke();
+  } else if(E.cat==='wall'){
     const W=Math.max(3,envWidth(o)*k), brick=o.type==='brickwall', ed=COL[brick?'env-brick-edge':'env-wall-edge'];
     ctx.lineCap='square'; ctx.lineJoin='miter';
     linePath(ctx,X,Y,w,cl); ctx.strokeStyle=ed; ctx.lineWidth=W+2.5; ctx.stroke();
@@ -2587,6 +2696,18 @@ function drawEnv(ctx,X,Y,k,o){
   for(const i of envOrder()) if(!(pv&&pv.ext&&pv.ext.i===i)) drawEnvObj(ctx,X,Y,k,D.env[i]);
   if(pv){ ctx.save(); ctx.globalAlpha=pv.ext?.85:.6; drawEnvObj(ctx,X,Y,k,pv.env); ctx.restore(); }
 }
+/* Names the user gave map objects, on the Labels layer. */
+function drawEnvNames(ctx,X,Y,k){
+  for(const i of envOrder()){
+    const o=D.env[i]; if(!o.name) continue;
+    const E=ENV[o.type]; let x,y;
+    if(E.geo==='point'){ x=X(o.x); y=Y(o.y)-Math.max(3,envRadius(o)*k)-12; }
+    else if(E.geo==='line'){ const w=envLine(o), m=w[Math.floor((w.length-1)/2)], n=w[Math.min(w.length-1,Math.floor((w.length-1)/2)+1)];
+      x=X((m.x+n.x)/2); y=Y((m.y+n.y)/2)-Math.max(4,envWidth(o)*k/2)-12; }
+    else { const c=envCentre(o); x=X(c.x); y=Y(c.y)-(E.cat==='steep'&&D.cfg.layers.labels!==false?24:0); }
+    pill(ctx,o.name,x,y,{size:11});
+  }
+}
 function delButton(ctx,X,Y,pos){
   const x=clamp(X(pos.x)+30,20,PW-20), y=clamp(Y(pos.y)-30,20,PH-20);
   ctx.save();
@@ -2609,7 +2730,7 @@ function drawEnvTop(ctx,X,Y,k,o,show){
     if(E.geo==='point'){ ctx.beginPath(); ctx.arc(X(s.x),Y(s.y),Math.max(3,envRadius(s)*k)+5,0,7); ctx.stroke(); ctx.setLineDash([]); }
     else {
       const w=envPts(s), cl=E.geo==='area'||!!s.closed, n=w.length;
-      linePath(ctx,X,Y,E.geo==='area'?crDense(w,cl,Math.max(.25,3/k)):w,cl); ctx.stroke(); ctx.setLineDash([]);
+      linePath(ctx,X,Y,E.geo==='area'||E.cat==='path'?crDense(w,cl,Math.max(.25,3/k)):w,cl); ctx.stroke(); ctx.setLineDash([]);
       if(envMode()){
         const plus=(x,y,r,dash)=>{ ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fillStyle=COL.handle; ctx.fill();
           if(dash) ctx.setLineDash([3,3]); ctx.lineWidth=1.5; ctx.strokeStyle=COL.sel; ctx.stroke(); ctx.setLineDash([]);
@@ -2644,6 +2765,7 @@ function drawEnvTop(ctx,X,Y,k,o,show){
   }
   const dt=delTarget;
   if(dt&&dt.kind==='env'&&D.env[dt.i]) HND.del=delButton(ctx,X,Y,envCentre(D.env[dt.i]));
+  if(dt&&dt.kind==='envpt'&&D.env[dt.i]&&D.env[dt.i].pts&&D.env[dt.i].pts[dt.j]) HND.del=delButton(ctx,X,Y,envToWorld(D.env[dt.i],D.env[dt.i].pts[dt.j]));
   ctx.restore();
 }
 function envIcon(type,c,W,H){
@@ -2659,17 +2781,49 @@ function envIcon(type,c,W,H){
 
 /* ---------- environment: placing and editing ---------- */
 const tileName=type=>ENV[type]?ENV[type].name:PAL_NAME[type]||FEATURES[type].name;
-function setPalTab(t){
-  palTab=t==='env'?'env':'track';
-  $('palette').hidden=palTab!=='track'; $('env-palette').hidden=palTab!=='env';
-  $('tab-track').setAttribute('aria-pressed',String(palTab==='track')); $('tab-env').setAttribute('aria-pressed',String(palTab==='env'));
-  if(armed) disarm(); if(mode==='paint') endMode(); delTarget=null;
-  if(sel&&(sel.kind==='env')!==(palTab==='env')) setSel(null); else draw();
-  if(palTab==='env'&&D.cfg.layers.env===false) toast('The environment layer is hidden. Show it in Layers to edit it.');
+/* Which layer is being edited: a track line ('track', the active line) or the
+   Map ('env'). Picked in the Editing list on the right; the left list scrolls
+   to the matching features unless the change came from a tile in it. */
+function setPalTab(t,opt={}){
+  const was=palTab; palTab=t==='env'?'env':'track';
+  if(armed&&!opt.keepArmed) disarm(); if(mode==='paint') endMode(); delTarget=null;
+  if(sel&&(sel.kind==='env')!==(palTab==='env')) setSel(null); else { buildInspector(); draw(); }
+  linesKey=''; refreshTrackPanel();
+  if(!opt.noScroll) scrollToGroup(palTab);
+  if(palTab==='env'&&was!=='env'&&D.cfg.layers.env===false) toast('The environment layer is hidden. Show it in Layers to edit it.');
   try{ localStorage.setItem('creature-pump-track-tab',palTab); }catch(_){}
 }
-$('tab-track').onclick=()=>setPalTab('track');
-$('tab-env').onclick=()=>setPalTab('env');
+/* A tile from the other group switches the layer: a tree to the Map, a jump
+   to the line it is dropped on (or the line being edited). */
+function ensureLayerFor(type,q){
+  if(ENV[type]){ if(!envMode()) setPalTab('env',{noScroll:true,keepArmed:true}); return; }
+  if(envMode()) setPalTab('track',{noScroll:true,keepArmed:true});
+  if(q&&D.cfg.layers.design!==false){
+    let best=null; const pj=T&&T.ok?project(T,q):null; if(pj) best={i:D.active,d:pj.d};
+    for(const L of otherLines()){ const p=project(L.T,q); if(p&&(!best||p.d<best.d-.5)) best={i:L.i,d:p.d}; }
+    if(best&&best.i!==D.active) setActive(best.i);
+  }
+}
+/* ---- left list: groups, the title of the one in view, arrows between them ---- */
+const palSc=$('pal-scroll');
+const palGroups=()=>[...document.querySelectorAll('.pal-grp')];
+const palHoriz=()=>window.matchMedia('(max-width:900px)').matches;
+function palCurrent(){
+  const g=palGroups(), h=palHoriz(), pos=h?palSc.scrollLeft:palSc.scrollTop, end=h?palSc.scrollWidth-palSc.clientWidth:palSc.scrollHeight-palSc.clientHeight;
+  if(end>4&&pos>=end-4) return g.length-1;
+  let cur=0; g.forEach((el,i)=>{ if((h?el.offsetLeft:el.offsetTop)-24<=pos) cur=i; });
+  return cur;
+}
+function syncPalTitle(){ const g=palGroups()[palCurrent()]; if(g) $('pal-title').textContent=g.getAttribute('aria-label'); }
+function scrollToGroup(name){
+  const el=typeof name==='number'?palGroups()[name]:document.querySelector('.pal-grp[data-g="'+name+'"]'); if(!el) return;
+  const h=palHoriz(), smooth=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  palSc.scrollTo(h?{left:el.offsetLeft-10,behavior:smooth?'smooth':'auto'}:{top:el.offsetTop-4,behavior:smooth?'smooth':'auto'});
+  $('pal-title').textContent=el.getAttribute('aria-label');
+}
+palSc.addEventListener('scroll',()=>syncPalTitle(),{passive:true});
+$('pal-prev').onclick=()=>{ const n=palGroups().length; scrollToGroup((palCurrent()-1+n)%n); };
+$('pal-next').onclick=()=>{ const n=palGroups().length; scrollToGroup((palCurrent()+1)%n); };
 /* A fence or wall dropped by the free end of one of the same kind carries it on. */
 function envExtendAt(type,q){
   const E=ENV[type]; if(!E||E.geo!=='line') return null;
@@ -2714,7 +2868,7 @@ function envHit(x,y,q){
   for(let n=ord.length-1;n>=0;n--){
     const i=ord[n], o=D.env[i], E=ENV[o.type];
     if(E.geo==='point'){ if(dist(q,o)<=Math.max(envRadius(o)*.9,11/view.k)) return {kind:'env',i}; }
-    else if(E.geo==='line'){ if(polyDist(q,envPts(o),o.closed)<=envWidth(o)/2+pad) return {kind:'env',i}; }
+    else if(E.geo==='line'){ if(polyDist(q,envLine(o),o.closed)<=envWidth(o)/2+pad) return {kind:'env',i}; }
     else { const w=envPts(o); if(inPoly(q,w)||polyDist(q,w,true)<=pad) return {kind:'env',i,area:true}; }
   }
   return {kind:'empty'};
@@ -2787,13 +2941,14 @@ function startRedraw(){
 function buildEnvPanel(P){
   const i=sel.i, o=D.env[i], E=ENV[o.type];
   hdr(P,envLabel(o,i),o.type);
+  nameRow(P,o,ENV[o.type].name+' '+(i+1));
   const sibs=Object.keys(ENV).filter(t=>ENV[t].cat===E.cat&&ENV[t].geo===E.geo);
   if(sibs.length>1) segBtns(P,sibs.map(t=>[t,ENV_SHORT[t]]),o.type,v=>{ setEnvType(o,v); recompute(); commit(); buildInspector(); },'Kind');
   if(E.geo==='point') liveRows.push(prmRow(P,P_('Size across','m',.3,40,.1),()=>E.base*o.s,v=>{ o.s=clamp(v/E.base,.05,20); recompute(); updateInspector(); }));
   else liveRows.push(prmRow(P,P_('Scale','%',10,500,1),()=>o.s*100,v=>{ o.s=clamp(v/100,.05,20); recompute(); updateInspector(); }));
   liveRows.push(prmRow(P,P_('Rotation','°',-180,180,1),()=>((o.rot%360)+540)%360-180,v=>{ o.rot=v; recompute(); updateInspector(); }));
   if(o.w!=null){ const wall=E.cat==='wall';
-    liveRows.push(prmRow(P,P_(wall?'Thickness':'Width','m',wall?.1:.3,wall?2:40,.05),()=>envWidth(o),v=>{ o.w=v/o.s; recompute(); updateInspector(); })); }
+    liveRows.push(prmRow(P,P_(wall?'Thickness':'Width','m',wall?.1:.4,wall?2:4,.05),()=>envWidth(o),v=>{ o.w=v/o.s; recompute(); updateInspector(); })); }
   if(o.h!=null) liveRows.push(prmRow(P,P_(o.type==='steepup'?'Rises':'Drops','m',.2,30,.1),()=>o.h,v=>{ o.h=v; recompute(); updateInspector(); }));
   if(E.geo==='line'){
     const ck=document.createElement('label'); ck.className='check';
@@ -2818,7 +2973,7 @@ function envReadout(o){
   if(E.geo==='point') return f1(E.base*o.s)+' m across.';
   const w=envPts(o);
   if(E.geo==='line'){ const L=polyLen(o.closed?w.concat([w[0]]):w);
-    return f1(L)+' m long, '+w.length+' posts.'+(E.cat==='fence'||E.cat==='wall'?' Drag an end onto another end to join them.':''); }
+    return f1(L)+' m long, '+w.length+(E.cat==='path'?' points.':' posts.')+' Drag an end onto another end to join them.'; }
   return 'About '+Math.round(polyArea(crDense(w,true,.5)))+' m², '+w.length+' points.';
 }
 
@@ -2990,7 +3145,7 @@ function buildPalette(){
         :ENV[type].geo==='line'?'Tap, then drag on the plan to draw it':'Tap, then drag round an outline on the plan to paint it'));
   }
   const n=document.createElement('p'); n.id='env-note'; n.className='note';
-  n.textContent='The track is locked while this tab is open. Tap an object to set its size, rotation and flip.';
+  n.textContent='Dropping one of these switches to the Map layer. Tap an object on the plan to set its name, size, rotation and flip.';
   Q.appendChild(n);
   if(armed) document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('armed',t.dataset.type===armed));
 }
@@ -3094,10 +3249,10 @@ function wireTile(t,type){
     if(!g||e.pointerId!==g.id) return;
     const was=g; g=null; ghost.style.display='none'; preview=null;
     if(cancel){ draw(); return; }
-    if(!was.on){ if(armed===type) disarm(); else arm(type); return; }
+    if(!was.on){ if(armed===type) disarm(); else { ensureLayerFor(type); arm(type); } return; }
     const r=plan.getBoundingClientRect();
-    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)
-      placeAt(type,s2w(e.clientX-r.left,e.clientY-r.top));
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
+      const q=s2w(e.clientX-r.left,e.clientY-r.top); ensureLayerFor(type,q); placeAt(type,q); }
     draw();
   };
   t.addEventListener('pointerup',e=>end(e,false));
@@ -3157,7 +3312,8 @@ plan.addEventListener('pointerdown',e=>{
   // While a delete button is showing, the next tap either hits it or clears it.
   if(delTarget!=null){
     const d=HND.del, t=delTarget; delTarget=null;
-    if(d&&Math.hypot(d.x-x,d.y-y)<=22){ if(t.kind==='feature') deleteFeature(t.i); else if(t.kind==='env') deleteEnv(t.i); else deleteNode(t.i); }
+    if(d&&Math.hypot(d.x-x,d.y-y)<=22){ if(t.kind==='feature') deleteFeature(t.i); else if(t.kind==='env') deleteEnv(t.i);
+      else if(t.kind==='envpt') removeEnvPoint(t.i,t.j); else deleteNode(t.i); }
     else draw();
     return;
   }
@@ -3173,10 +3329,14 @@ plan.addEventListener('pointerdown',e=>{
   if(envMode()){
     // Environment tab: the track is locked, objects are edited
     const h=envHit(x,y,q), tol=e.pointerType==='touch'?9:4, selI=sel&&sel.kind==='env'?sel.i:-1;
+    // right click: a point goes at once; anywhere else it does nothing
+    if(e.button===2){ if(h.kind==='envv') removeEnvPoint(h.i,h.j); return; }
     if(h.kind==='envv'){
       act={kind:'envv',i:h.i,j:h.j,x0:x,y0:y,moved:false,tol};
+      // hold still: the red X appears by the point, as for track corners
       act.timer=setTimeout(()=>{ if(!act||act.kind!=='envv'||act.moved) return;
-        const a=act; act=null; plan.classList.remove('grabbing'); removeEnvPoint(a.i,a.j); },550);
+        const a=act; act=null; plan.classList.remove('grabbing'); delTarget={kind:'envpt',i:a.i,j:a.j};
+        try{ if(navigator.vibrate) navigator.vibrate(15); }catch(_){} draw(); },550);
     } else if(h.kind==='enve'||h.kind==='envm'){
       const o=D.env[h.i], j=h.kind==='enve'?(h.end===0?0:o.pts.length):h.j+1;
       o.pts.splice(j,0,envToLocal(o,q));
@@ -3383,6 +3543,15 @@ function prmRow(host,q,get,set){
   d.append(lab,num,u,rng); host.appendChild(d); d.sync(); return d;
 }
 let liveRows=[];
+/* A name box under the panel header. Empty means the default name. */
+function nameRow(P,obj,def){
+  const l=document.createElement('label'); l.className='lbl'; l.textContent='Name';
+  const inp=document.createElement('input'); inp.type='text'; inp.value=obj.name||''; inp.placeholder=def; inp.maxLength=40; inp.autocomplete='off';
+  inp.oninput=()=>{ const v=cleanName(inp.value); if(v) obj.name=v; else delete obj.name;
+    const h=P.querySelector('.sel-hdr h3'); if(h) h.textContent=v||def; recompute(); };
+  inp.onchange=()=>{ commit(); linesKey=''; };
+  l.appendChild(inp); P.appendChild(l);
+}
 function hdr(P,title,iconType){
   const h=document.createElement('div'); h.className='sel-hdr';
   if(iconType){ const cv=document.createElement('canvas'); iconCanvas(iconType,cv,72,28); h.appendChild(cv); }
@@ -3411,7 +3580,8 @@ function sizeOf(type,p){
 }
 function buildFeaturePanel(P){
   const f=D.geom.features[sel.i], F=FEATURES[f.type];
-  hdr(P,F.name+' '+(sel.i+1),f.type);
+  hdr(P,f.name||F.name+' '+(sel.i+1),f.type);
+  nameRow(P,f,F.name+' '+(sel.i+1));
   const sz=segBtns(P,Object.keys(SIZES).map(s=>[s,s]),sizeOf(f.type,normParams(f.type,f.p)),s=>{
     f.p=sizedParams(f.type,s); recompute(); commit(); buildInspector(); },'Size');
   sz.id='f-size';
@@ -3428,7 +3598,8 @@ function buildFeaturePanel(P){
 function buildNodePanel(P){
   const i=sel.i, n=D.geom.nodes[i], c=T.corners[i];
   if(!c||c.end){
-    hdr(P,i===0?'Start':'End');
+    hdr(P,n.name||(i===0?'Start':'End'));
+    nameRow(P,n,i===0?'Start':'End');
     xyRows(P,n);
     const br=document.createElement('div'); br.className='btnrow';
     const del=document.createElement('button'); del.textContent='Delete end'; del.className='danger'; del.onclick=deleteSel;
@@ -3436,7 +3607,8 @@ function buildNodePanel(P){
   }
   if(n.berm==='hip'){ buildHipPanel(P,i,n); return; }
   const a=T.arcs.find(z=>z.i===i);
-  hdr(P,(a&&a.berm?'Berm ':'Corner ')+(i+1),a&&a.berm?'berm':null);
+  hdr(P,n.name||(a&&a.berm?'Berm ':'Corner ')+(i+1),a&&a.berm?'berm':null);
+  nameRow(P,n,(a&&a.berm?'Berm ':'Corner ')+(i+1));
   segBtns(P,[['berm','Berm'],['flat','Flat'],['auto','Auto'],['hip','Hip']],n.berm,v=>{
     setCornerKind(D.geom,T,i,v); if(v==='berm'&&!(n.bh>0)) n.bh=1.2; recompute(); commit(); buildInspector(); },'Corner type');
   if(a&&a.berm){
@@ -3461,7 +3633,8 @@ function buildNodePanel(P){
 }
 function buildHipPanel(P,i,n){
   const h=()=>(n.hip=normHip(n.hip)), deg=()=>Math.abs(T.corners[i].defl)/DEG;
-  hdr(P,'Hip '+(i+1),'hip');
+  hdr(P,n.name||'Hip '+(i+1),'hip');
+  nameRow(P,n,'Hip '+(i+1));
   segBtns(P,[['berm','Berm'],['flat','Flat'],['auto','Auto'],['hip','Hip']],'hip',v=>{
     if(v==='hip') return;
     setCornerKind(D.geom,T,i,v); if(v==='berm'&&!(n.bh>0)) n.bh=1.2; recompute(); commit(); buildInspector(); },'Corner type');
@@ -3566,26 +3739,38 @@ function setActive(i){
 }
 let linesKey='';
 function syncLines(){
-  const key=JSON.stringify([D.active,D.lines.map(l=>[l.id,l.name,l.color])])+document.documentElement.dataset.theme;
+  const key=JSON.stringify([D.active,palTab,D.env.length,D.lines.map(l=>[l.id,l.name,l.color])])+document.documentElement.dataset.theme;
   if(key===linesKey) return; linesKey=key;
   const L=$('lines-list'); L.innerHTML='';
+  const pick=i=>{ if(envMode()) setPalTab('track'); setActive(i); };
   D.lines.forEach((l,i)=>{
-    const row=document.createElement('div'); row.className='ln-row'+(i===D.active?' on':''); row.setAttribute('role','listitem');
+    const row=document.createElement('div'); row.className='ln-row'+(i===D.active&&!envMode()?' on':''); row.setAttribute('role','listitem');
     const col=document.createElement('input'); col.type='color'; col.value=lineEdge(l); col.title='Line colour'; col.setAttribute('aria-label','Colour of '+l.name);
     col.oninput=()=>{ l.color=col.value; draw(); }; col.onchange=()=>{ l.color=col.value; linesKey=''; commit(); draw(); };
     const nm=document.createElement('input'); nm.type='text'; nm.value=l.name; nm.setAttribute('aria-label','Line name');
     nm.oninput=()=>{ l.name=nm.value.slice(0,40); autosave(); }; nm.onchange=()=>{ commit(); linesKey=''; };
-    nm.onfocus=()=>setActive(i);
+    nm.onfocus=()=>pick(i);
     const info=document.createElement('small'); const Tl=i===D.active?T:buildTrack(l.geom);
     info.textContent=f1(Tl.length)+' m '+(Tl.closed?'loop':'line');
     row.append(col,nm,info);
     if(D.lines.length>1){ const x=document.createElement('button'); x.type='button'; x.className='x'; x.innerHTML='&times;';
       x.title='Delete '+l.name; x.setAttribute('aria-label','Delete '+l.name); x.onclick=ev=>{ ev.stopPropagation(); deleteLine(i); }; row.append(x); }
-    row.onclick=ev=>{ if(ev.target===row||ev.target===info) setActive(i); };
+    row.onclick=ev=>{ if(ev.target===row||ev.target===info) pick(i); };
     L.appendChild(row);
   });
+  // the Map: everything already on the site, edited as one layer
+  const m=document.createElement('div'); m.className='ln-row map-row'+(envMode()?' on':''); m.setAttribute('role','listitem');
+  m.tabIndex=0; m.title='Edit the map: trees, rocks, paths, fences, walls, water and ground';
+  const sw=document.createElement('span'); sw.className='map-sw';
+  const nm=document.createElement('span'); nm.className='map-nm'; nm.textContent='Map';
+  const info=document.createElement('small'); info.textContent=D.env.length?D.env.length+(D.env.length>1?' objects':' object'):'empty';
+  m.append(sw,nm,info);
+  m.onclick=()=>{ if(!envMode()) setPalTab('env'); };
+  m.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); m.onclick(); } };
+  L.appendChild(m);
 }
 function addLine(closed){
+  if(envMode()) setPalTab('track');
   const n=D.lines.length+1, t=TEMPLATES.find(z=>z.name===(closed?'Empty loop':'Empty line'));
   const g=placeGeom(normGeom(clone(t.geom)));
   const used=D.lines.map(l=>l.color), color=LINE_COLS.find(c=>!used.includes(c))||LINE_COLS[n%LINE_COLS.length];
@@ -3605,9 +3790,19 @@ function placeGeom(g){
   for(const nd of g.nodes){ nd.x=rnd(nd.x+dx,4); nd.y=rnd(nd.y+dy,4); }
   return g;
 }
-$('ln-new').onclick=()=>addLine(true);   // a loop; Loop/Line below switches it
+$('ln-new').onclick=()=>addLine(true);
+$('map-order').onclick=()=>{ const d=$('dlg-envl'); if(!d.open) d.show(); syncEnvLayers(); };
+/* The profile folds down to one line. */
+function setProfMin(min){
+  $('profile-wrap').classList.toggle('min',min); const b=$('prof-min');
+  b.setAttribute('aria-expanded',String(!min)); b.title=b.ariaLabel=min?'Show the profile':'Minimise the profile';
+  b.setAttribute('aria-label',b.title); b.querySelector('svg').style.transform=min?'rotate(180deg)':'';
+  try{ localStorage.setItem('creature-pump-track-prof-min',min?'1':''); }catch(_){}
+}
+$('prof-min').onclick=()=>setProfMin(!$('profile-wrap').classList.contains('min'));   // a loop; Loop/Line below switches it
 function refreshTrackPanel(){
   syncLines();
+  $('line-settings').hidden=envMode(); $('map-settings').hidden=!envMode();
   const g=D.geom;
   $('t-loop').setAttribute('aria-pressed',String(!!g.closed)); $('t-line').setAttribute('aria-pressed',String(!g.closed));
   if(document.activeElement!==$('t-width')) $('t-width').value=f1(g.width); $('t-width-r').value=g.width;
@@ -3618,7 +3813,7 @@ function refreshTrackPanel(){
   if(document.activeElement!==$('d-designer')) $('d-designer').value=D._meta.designer||'';
   updateLive();
 }
-let lastStatsHtml='';
+let lastStatsHtml='', lastMapHtml='';
 function updateLive(){
   if(!stats) return;
   const st=(l,v,cls='')=>`<div class="stat ${cls}"><span>${l}</span><b>${v}</b></div>`;
@@ -3626,7 +3821,13 @@ function updateLive(){
     st('Dirt, rough',(stats.volume<10?f1(stats.volume):Math.round(stats.volume))+' m³')+
     st('Features · berms',stats.features+' · '+stats.berms);
   if(h!==lastStatsHtml){ lastStatsHtml=h; $('stats').innerHTML=h; }
-  const li=document.querySelector('.ln-row.on small'), lt=f1(T.length)+' m '+(T.closed?'loop':'line');
+  if(envMode()){
+    const mh=ENV_CATS.map(([c,l])=>[l,D.env.filter(o=>ENV[o.type].cat===c).length]).filter(z=>z[1]).map(([l,n])=>st(l,n)).join('')||'<p class="note">Nothing on the map yet.</p>';
+    if(mh!==lastMapHtml){ lastMapHtml=mh; $('map-stats').innerHTML=mh; }
+  }
+  const pb=D.lines[D.active].name+' · Profile · '+f1(T.length)+' m '+(T.closed?'loop':'line');
+  if($('prof-bar').textContent!==pb) $('prof-bar').textContent=pb;
+  const li=document.querySelector('.ln-row.on:not(.map-row) small'), lt=f1(T.length)+' m '+(T.closed?'loop':'line');
   if(li&&li.textContent!==lt) li.textContent=lt;
   syncIssues();
   const dsub=f1(T.length)+' m '+(T.closed?'loop':'line'); if($('ly-design-sub').textContent!==dsub) $('ly-design-sub').textContent=dsub;
@@ -3676,12 +3877,13 @@ function deleteSel(){
 function duplicateSel(){
   if(sel&&sel.kind==='env'){
     if(D.env.length>=ENV_MAX){ toast('That is as many objects as one design can hold.'); return; }
-    const o=clone(D.env[sel.i]); o.x=rnd(o.x+2,3); o.y=rnd(o.y-2,3); o.seed=newSeed();
+    const o=clone(D.env[sel.i]); o.x=rnd(o.x+2,3); o.y=rnd(o.y-2,3); o.seed=newSeed(); delete o.name;
     D.env.push(o); recompute(); commit(); setSel({kind:'env',i:D.env.length-1}); return;
   }
   if(!sel||sel.kind!=='feature') return;
   const sp=spans[sel.i], f=clone(sp.f), slot=findSlot(T,spans,f.leg,sp.c+sp.pr.len,sp.pr.len,-1);
   if(!slot.ok){ toast('No room for another on this straight.'); return; }
+  delete f.name;
   f.t=slot.c/sp.leg.len; D.geom.features.push(f); recompute(); commit();
   setSel({kind:'feature',i:D.geom.features.length-1});
 }
@@ -4172,6 +4374,8 @@ try{
   lastSnap=snap(); syncUndo();
   buildPalette(); buildInspector(); syncLayers();
   try{ if(localStorage.getItem('creature-pump-track-tab')==='env') setPalTab('env'); }catch(_){}
+  try{ if(localStorage.getItem('creature-pump-track-prof-min')) setProfMin(true); }catch(_){}
+  syncPalTitle();
   $('b-dims').setAttribute('aria-pressed',String(!!D.cfg.dims));
   [PW,PH]=sizeCanvas(plan,pctx); [QW,QH]=sizeCanvas(prof,qctx);
   if(PW>50){ fitView(); fitted=true; }

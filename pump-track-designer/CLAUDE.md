@@ -111,14 +111,39 @@ steep, rocks, walls, fences, trees). The `lake` type is shown as "Water"
   neither drawn, hit-tested, clash-checked nor fitted. Placing a hidden kind
   shows it again.
 - The steep up/down tag is a label: hidden with the Labels layer.
+- Default stack, top down: conifer, deciduous, bush, push-up path, then the
+  rest by `ENV_LAYER`. A design saved on the older default (`OLD_ENV_STACK`)
+  moves to the new one.
 - Geometry is `point` (trees, rocks: a seeded shape `base` m across at s=1),
   `line` (fences, walls: `pts`, optional `closed`, `w` width) or
   `area` (water, steep up/down with height `h`, grass/dirt/loose stone).
   `pts` are in the object's own frame; the pose (`envToWorld`/`envToLocal`)
   does rotate, scale and flip, so a post drag converts back through it.
-- The left rail has two tabs (`setPalTab`, remembered in localStorage).
-  Environment tab = env editing; the track is locked (handles shown as tags,
-  `hitTest` not used). Track tab = env is not hit-tested at all.
+- **Which layer is edited** is picked in the right panel's **Editing** list:
+  one row per line plus a **Map** row (`syncLines`). `palTab` is `'track'`
+  (the active line) or `'env'` (the Map); `setPalTab` switches. Map = env
+  editing, every track locked (handles shown as tags, `hitTest` not used);
+  a line = env not hit-tested at all. Line settings (`#line-settings`) and
+  map settings (`#map-settings`: counts, Order and visibility) swap.
+- The **left rail** is one scrolling list of groups (`.pal-grp`: Track
+  features, Environment with sub-headings). `#pal-title` names the group in
+  view (`palCurrent`, on scroll); the arrows jump groups (`scrollToGroup`).
+  Choosing a layer scrolls to its group. A tile from the other group switches
+  layer first (`ensureLayerFor`; a track tile also picks the line it lands
+  nearest). On a phone the list scrolls sideways.
+- **Push-up path** (`footpath`, category `path`, the Paths group): a line with
+  a width, drawn smooth (`envLine` = `crDense`, now in the engine) with a
+  ground-fixed grey-brown texture and a light edge. Joins and snaps like a
+  fence. Default stack puts it just under the trees; `envPathClashes` warns
+  when it runs through a trunk (`trunkOf`), not under a canopy or a bush.
+- **Names**: features, corners/hips and map objects carry an optional
+  `name` (`cleanName`, kept by `normGeom`/`normEnv`, dropped on Duplicate).
+  The panel has a Name box (`nameRow`); a name is drawn on the plan with the
+  Labels layer (`drawEnvNames` for map objects).
+- **Points** of a line or area: right-click removes at once; hold shows the
+  red X (`delTarget` kind `envpt`).
+- Rocks are `shadedRock`: a crinkled outline in three tones lit from the
+  screen's north west whatever the rotation or flip.
 - Lines and areas: an armed tile turns a drag into a freehand stroke
   (`paintPts`, `finishPaint`, `envFromStroke` = RDP at 3 px then centred);
   a tap drops the default shape. **Redraw** (`mode==='paint'`) replaces the
@@ -139,6 +164,11 @@ steep, rocks, walls, fences, trees). The `lake` type is shown as "Water"
   (`cfg.layers.env`).
 - Terrain texture is a 4 m repeating canvas pattern fixed to the ground via
   `CanvasPattern.setTransform`; below 4 px/m it is a flat fill.
+
+## Profile strip
+
+The arrow at its top right (`#prof-min`, `setProfMin`, remembered in
+localStorage) folds it to one row (`#prof-bar`: line name, length).
 
 ## Defaults and research
 
