@@ -1503,7 +1503,7 @@
       <button class="panel-btn" type="button" onclick="openSave()">Export</button>
       <button class="panel-btn" type="button" onclick="importJSON()">Import</button>
       <button class="panel-btn panel-btn-wide" type="button" onclick="openShop('save')">Save design</button>
-      <button id="shop-panel-continue" class="panel-btn panel-btn-wide panel-btn-primary" type="button" onclick="openShop('checkout')">Continue to shop</button>
+      <button id="shop-panel-continue" class="panel-btn panel-btn-wide panel-btn-primary is-paused" type="button" onclick="openShop('checkout')" title="Shop ordering is paused" disabled aria-disabled="true">Continue to shop</button>
       <p id="shop-paused-panel-note" hidden>Shop ordering is paused.</p>
     </div>
   </div>
@@ -1604,7 +1604,7 @@
       <label for="shop-designer">designer</label>
       <input id="shop-designer" type="text" autocomplete="off" placeholder="optional, used on the JSON file">
     </div>
-    <div id="shop-parts-block">
+    <div id="shop-parts-block" hidden>
       <p style="margin-bottom:6px">design files</p>
       <!-- Fallback ticks if frame-shop.js has not filled the list yet. JS replaces these. Prices are not in the markup. -->
       <div id="shop-parts">
@@ -1628,7 +1628,7 @@
     </div>
     <p id="shop-design-id" hidden></p>
     <p id="shop-status" role="status"></p>
-    <p id="shop-lead-time">Design files are delivered within 5 working days of payment.</p>
+    <p id="shop-lead-time" hidden>Design files are delivered within 5 working days of payment.</p>
     <p id="shop-paused-note" hidden>Shop ordering is paused.</p>
     <div class="shop-actions">
       <button type="button" id="shop-download" onclick="downloadDesignJson()">Download JSON</button>

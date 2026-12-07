@@ -54,7 +54,8 @@
  * paused" button (filter creature_fd_only_paused_label) with no Frame Designer
  * link and no lead time. The basket guard also refuses every new add of a
  * guarded product, design_id or not, and its notice says ordering is paused.
- * Order-pay does not change.
+ * Guarded lines already in the basket are removed the same way. Order-pay does
+ * not change.
  */
 
 if ( ! defined( 'ABSPATH' ) && PHP_SAPI !== 'cli' ) {
@@ -334,6 +335,27 @@ final class Creature_Fd_Only_Purchase {
 	}
 
 	/**
+	 * Cart keys for every guarded product line, design_id or not.
+	 *
+	 * @param array $cart
+	 * @return string[]
+	 */
+	public static function gated_line_keys( array $cart ) {
+		$keys = array();
+		foreach ( $cart as $key => $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$product_id   = isset( $item['product_id'] ) ? (int) $item['product_id'] : 0;
+			$variation_id = isset( $item['variation_id'] ) ? (int) $item['variation_id'] : 0;
+			if ( self::is_gated_line( $product_id, $variation_id ) ) {
+				$keys[] = (string) $key;
+			}
+		}
+		return $keys;
+	}
+
+	/**
 	 * Cart keys for guarded products that have no design_id.
 	 *
 	 * @param array $cart
@@ -430,7 +452,7 @@ final class Creature_Fd_Only_Purchase {
 		if ( ! self::shop_link_enabled() ) {
 			return self::escape_html( self::PAUSED_NOTICE );
 		}
-		$url =self::escape_url( self::designer_url() );
+		$url = self::escape_url( self::designer_url() );
 		return self::NOTICE . ' <a href="' . $url . '">' . self::escape_html( self::designer_url() ) . '</a>';
 	}
 
@@ -744,7 +766,8 @@ final class Creature_Fd_Only_Purchase {
 
 	/**
 	 * Drops guarded lines that were already in the basket with no design_id
-	 * (old sessions, or a Store API add that skipped validation). One notice.
+	 * (old sessions, or a Store API add that skipped validation). While the
+	 * shop link is off, drops every guarded line, design_id or not. One notice.
 	 */
 	public static function on_check_cart_items() {
 		if ( ! function_exists( 'WC' ) ) {
@@ -762,7 +785,9 @@ final class Creature_Fd_Only_Purchase {
 		if ( ! is_array( $contents ) ) {
 			return;
 		}
-		$keys = self::bare_line_keys( $contents );
+		$keys = self::shop_link_enabled()
+			? self::bare_line_keys( $contents )
+			: self::gated_line_keys( $contents );
 		if ( ! $keys ) {
 			return;
 		}

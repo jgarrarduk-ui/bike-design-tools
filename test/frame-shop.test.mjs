@@ -387,7 +387,7 @@ test('Save design keeps its label, downloads JSON, and hydrates only with resume
   assert.match(html, /loadShopPrices\(\)/);
   const shopParts = html.slice(html.indexOf('id="shop-parts"'), html.indexOf('id="shop-print-note"'));
   assert.equal(/£\d/.test(shopParts), false);
-  assert.match(html, /id="shop-lead-time">Design files are delivered within 5 working days of payment\.</);
+  assert.match(html, /id="shop-lead-time" hidden>Design files are delivered within 5 working days of payment\.</);
   const leadAt = html.indexOf('id="shop-lead-time"');
   const continueAt = html.indexOf('id="shop-continue"');
   assert.ok(leadAt > 0 && continueAt > leadAt);
@@ -890,19 +890,34 @@ test('linked page with a parked server shows the paused message and stays put', 
   assert.deepEqual(log.navigations, []);
 });
 
-test('linked page re-enables the Continue button the markup disables', () => {
+test('linked page restores what the markup parks', () => {
   const { page, element } = shopPage({ flag: true });
-  element('shop-continue').disabled = true;
-  element('shop-continue').attributes['aria-disabled'] = 'true';
+  for (const id of ['shop-panel-continue', 'shop-continue']) {
+    element(id).disabled = true;
+    element(id).attributes['aria-disabled'] = 'true';
+  }
+  element('shop-panel-continue').classList.add('is-paused');
+  element('shop-panel-continue').title = 'Shop ordering is paused';
+  element('shop-parts-block').hidden = true;
+  element('shop-lead-time').hidden = true;
   page.applyShopPause();
-  assert.equal(element('shop-continue').disabled, false);
-  assert.equal('aria-disabled' in element('shop-continue').attributes, false);
+  for (const id of ['shop-panel-continue', 'shop-continue']) {
+    assert.equal(element(id).disabled, false, id);
+    assert.equal('aria-disabled' in element(id).attributes, false, id);
+  }
+  assert.equal(element('shop-panel-continue').classList.contains('is-paused'), false);
+  assert.equal(element('shop-panel-continue').title, '');
+  assert.equal(element('shop-parts-block').hidden, false);
+  assert.equal(element('shop-lead-time').hidden, false);
 });
 
 test('the static markup is already parked before any script runs', () => {
   const html = readFileSync(new URL('../frame-designer.html', import.meta.url), 'utf8');
   assert.match(html, /<p id="shop-intro">Save this frame to get a link to edit it later\. Saving also downloads JSON on this computer\. A link to edit it later is emailed to you\.<\/p>/);
   assert.match(html, /<button [^>]*id="shop-continue"[^>]* disabled aria-disabled="true">/);
+  assert.match(html, /<button id="shop-panel-continue" class="[^"]*\bis-paused\b[^"]*"[^>]* title="Shop ordering is paused" disabled aria-disabled="true">/);
+  assert.match(html, /<div id="shop-parts-block" hidden>/);
+  assert.match(html, /<p id="shop-lead-time" hidden>/);
   assert.match(html, /id="shop-customer-name"[^>]*placeholder="your name"/);
   assert.equal(html.includes('name for the order'), false);
 });

@@ -908,6 +908,39 @@ creature_fd_expect( 'Ordering is paused for now.' === $parked_message, 'parked: 
 creature_fd_expect( 'Ordering is paused for now.' === Creature_Fd_Only_Purchase::notice_html(), 'parked: html notice' );
 creature_fd_expect( 'Ordering is paused for now.' === Creature_Fd_Only_Purchase::notice_plain(), 'parked: plain notice' );
 
+// Parked basket sweep: every guarded line goes, design_id or not.
+$parked_cart        = new Creature_Fd_Only_Test_Cart();
+$parked_cart->items = array(
+	'designed'  => array( 'product_id' => 8634, 'quantity' => 1, 'design_id' => $uuid ),
+	'bare'      => array( 'product_id' => 8635, 'quantity' => 1 ),
+	'meta'      => array(
+		'product_id' => 8636,
+		'quantity'   => 1,
+		'meta_data'  => array( (object) array( 'key' => 'design_id', 'value' => $uuid ) ),
+	),
+	'variation' => array( 'product_id' => 10, 'variation_id' => 8635, 'quantity' => 1, 'design_id' => $uuid ),
+	'spare'     => array( 'product_id' => 70, 'quantity' => 1 ),
+	'spare-id'  => array( 'product_id' => 71, 'quantity' => 2, 'design_id' => $uuid ),
+);
+$untouched          = array_intersect_key( $parked_cart->items, array( 'spare' => 1, 'spare-id' => 1 ) );
+$GLOBALS['creature_fd_wc'] = new Creature_Fd_Only_Test_WC( $parked_cart );
+creature_fd_clear_notices();
+Creature_Fd_Only_Purchase::on_check_cart_items();
+creature_fd_expect( in_array( 'designed', $parked_cart->removed, true ), 'parked: a designed line is removed' );
+creature_fd_expect( in_array( 'bare', $parked_cart->removed, true ), 'parked: a bare line is removed' );
+creature_fd_expect(
+	array( 'designed', 'bare', 'meta', 'variation' ) === $parked_cart->removed,
+	'parked: every guarded line is removed'
+);
+creature_fd_expect( $untouched === $parked_cart->items, 'parked: other lines are untouched' );
+creature_fd_expect(
+	array( array( 'Ordering is paused for now.', 'error' ) ) === $GLOBALS['creature_fd_notices'],
+	'parked: one paused notice for the sweep'
+);
+creature_fd_clear_notices();
+Creature_Fd_Only_Purchase::on_check_cart_items();
+creature_fd_expect( array() === $GLOBALS['creature_fd_notices'], 'parked: a clean basket does not notice' );
+
 function creature_fd_only_test_paused_label() {
 	return 'Paused <b>';
 }
@@ -939,6 +972,18 @@ creature_fd_expect(
 	false !== strpos( Creature_Fd_Only_Purchase::notice_plain(), 'Design your part in Frame Designer first.' ),
 	'on again: the notice points at Frame Designer'
 );
+$on_cart        = new Creature_Fd_Only_Test_Cart();
+$on_cart->items = array(
+	'designed' => array( 'product_id' => 8634, 'quantity' => 1, 'design_id' => $uuid ),
+);
+$GLOBALS['creature_fd_wc'] = new Creature_Fd_Only_Test_WC( $on_cart );
+creature_fd_clear_notices();
+Creature_Fd_Only_Purchase::on_check_cart_items();
+creature_fd_expect(
+	array() === $on_cart->removed && isset( $on_cart->items['designed'] ),
+	'on again: a designed line is kept'
+);
+creature_fd_expect( array() === $GLOBALS['creature_fd_notices'], 'on again: no notice for a designed line' );
 remove_filter( 'creature_fd_shop_link_enabled', '__creature_fd_only_test_on' );
 
 if ( $failures > 0 ) {
