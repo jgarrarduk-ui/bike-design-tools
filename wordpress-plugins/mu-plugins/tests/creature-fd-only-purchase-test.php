@@ -158,6 +158,15 @@ if ( ! function_exists( 'WC' ) ) {
 	}
 }
 
+// The checks below describe the shop link on. The parked state is at the end.
+$GLOBALS['creature_fd_options'] = array( 'creature_fd_shop_link_enabled' => '1' );
+
+if ( ! function_exists( 'get_option' ) ) {
+	function get_option( $name, $default = false ) {
+		return array_key_exists( $name, $GLOBALS['creature_fd_options'] ) ? $GLOBALS['creature_fd_options'][ $name ] : $default;
+	}
+}
+
 require dirname( __DIR__ ) . '/creature-fd-only-purchase.php';
 require dirname( __DIR__ ) . '/creature-rear-end-discount.php';
 
@@ -819,6 +828,68 @@ Creature_Fd_Only_Purchase::on_checkout_line_item(
 	null
 );
 creature_fd_expect( array() === $other_line->meta, 'checkout leaves other products alone' );
+
+// Shop link parked: the option is unset, or anything but '1'.
+creature_fd_expect( Creature_Fd_Only_Purchase::shop_link_enabled(), "option '1' is on" );
+foreach ( array( '', '0', 'true', 'yes', true ) as $value ) {
+	$GLOBALS['creature_fd_options'] = array( 'creature_fd_shop_link_enabled' => $value );
+	creature_fd_expect( ! Creature_Fd_Only_Purchase::shop_link_enabled(), 'option off: ' . var_export( $value, true ) );
+}
+$GLOBALS['creature_fd_options'] = array();
+creature_fd_expect( ! Creature_Fd_Only_Purchase::shop_link_enabled(), 'unset option is off' );
+creature_fd_expect(
+	Creature_Fd_Only_Purchase::coming_soon_ids() === array( 8634, 8635, 8636 ),
+	'parked: every guarded id is disabled'
+);
+foreach ( array( 8634, 8635, 8636 ) as $parked_id ) {
+	$parked = (string) Creature_Fd_Only_Purchase::purchase_markup( $parked_id, true );
+	creature_fd_expect( false !== strpos( $parked, '>Ordering paused<' ), "parked {$parked_id} label" );
+	creature_fd_expect( false !== strpos( $parked, 'aria-disabled="true"' ), "parked {$parked_id} disabled" );
+	creature_fd_expect( false === strpos( $parked, 'href=' ), "parked {$parked_id} has no link" );
+	creature_fd_expect( false === strpos( $parked, 'working days' ), "parked {$parked_id} has no lead time" );
+}
+$GLOBALS['product'] = $bb;
+$parked_form = creature_fd_render_simple();
+creature_fd_expect( 0 === substr_count( $parked_form, 'WOO_ADD_TO_CART_FORM' ), 'parked: still no Woo buy form' );
+creature_fd_expect( 1 === substr_count( $parked_form, '>Ordering paused<' ), 'parked: one disabled button' );
+$parked_card = Creature_Fd_Only_Purchase::on_astra_card_buttons( $card_html, $bb );
+creature_fd_expect( false !== strpos( $parked_card, '>Ordering paused<' ), 'parked card label' );
+creature_fd_expect( false === strpos( $parked_card, 'href=' ), 'parked card is not a link' );
+creature_fd_expect( null === Creature_Fd_Only_Purchase::purchase_markup( $other ), 'parked: other products untouched' );
+creature_fd_expect(
+	false === apply_filters( 'wcpay_payment_request_is_product_supported', true, $bb ),
+	'parked: express checkout stays off'
+);
+creature_fd_expect(
+	! Creature_Fd_Only_Purchase::add_is_allowed( 8634, 0, array(), '' )
+		&& Creature_Fd_Only_Purchase::add_is_allowed( 8634, 0, array( 'design_id' => $uuid ), '' ),
+	'parked: the basket guard is unchanged'
+);
+
+function creature_fd_only_test_paused_label() {
+	return 'Paused <b>';
+}
+add_filter( 'creature_fd_only_paused_label', 'creature_fd_only_test_paused_label' );
+creature_fd_expect(
+	false !== strpos( (string) Creature_Fd_Only_Purchase::purchase_markup( $bb ), '>Paused &lt;b&gt;<' ),
+	'paused label is filterable and escaped'
+);
+remove_filter( 'creature_fd_only_paused_label', 'creature_fd_only_test_paused_label' );
+
+add_filter( 'creature_fd_shop_link_enabled', '__creature_fd_only_test_on' );
+function __creature_fd_only_test_on() {
+	return true;
+}
+creature_fd_expect( Creature_Fd_Only_Purchase::shop_link_enabled(), 'filter can switch it on' );
+creature_fd_expect(
+	false !== strpos( (string) Creature_Fd_Only_Purchase::purchase_markup( $bb ), 'Open Frame Designer' ),
+	'on again: FD button returns'
+);
+creature_fd_expect(
+	false !== strpos( (string) Creature_Fd_Only_Purchase::purchase_markup( $drop ), '>Coming soon<' ),
+	'on again: dropouts are Coming soon'
+);
+remove_filter( 'creature_fd_shop_link_enabled', '__creature_fd_only_test_on' );
 
 if ( $failures > 0 ) {
 	fwrite( STDERR, "{$failures} failed, {$checks} checks\n" );

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Creature Cycles Frame Designer Only Purchase
  * Description: Frame Designer is the only way to buy the BB yoke (8634), SS yoke (8635), and dropouts (8636). Hides the catalogue add-to-cart control and rejects basket lines with no design_id. Must-use plugin. Does not touch REST-created orders or order-pay.
- * Version: 1.2.1
+ * Version: 1.3.0
  * Author: Creature Cycles
  * License: GPL-2.0-or-later
  *
@@ -46,6 +46,13 @@
  * that plugin is loaded, otherwise the creature_fd_lead_time filter (default
  * "5 working days"). 8636 Coming soon does not get the line. The price, the
  * basket guard, and order totals are unchanged.
+ *
+ * Shop link (parked)
+ * ------------------
+ * Off unless the option creature_fd_shop_link_enabled is '1' (filter of the
+ * same name). While off, every guarded product shows a disabled "Ordering
+ * paused" button (filter creature_fd_only_paused_label) with no Frame Designer
+ * link and no lead time. The basket guard and order-pay do not change.
  */
 
 if ( ! defined( 'ABSPATH' ) && PHP_SAPI !== 'cli' ) {
@@ -125,12 +132,43 @@ final class Creature_Fd_Only_Purchase {
 	}
 
 	/**
-	 * Guarded ids whose button stays "Coming soon" instead of linking to
-	 * Frame Designer. 8636 until dropouts are on sale.
+	 * Whether Frame Designer ordering is on. Off by default.
+	 *
+	 * @return bool
+	 */
+	public static function shop_link_enabled() {
+		$option  = function_exists( 'get_option' ) ? get_option( 'creature_fd_shop_link_enabled', '' ) : '';
+		$enabled = apply_filters( 'creature_fd_shop_link_enabled', '1' === $option || 1 === $option );
+		return true === $enabled || '1' === $enabled || 1 === $enabled;
+	}
+
+	/**
+	 * Label on the disabled button.
+	 *
+	 * @return string Escaped.
+	 */
+	private static function disabled_label() {
+		if ( self::shop_link_enabled() ) {
+			return 'Coming soon';
+		}
+		$label = apply_filters( 'creature_fd_only_paused_label', 'Ordering paused' );
+		if ( ! is_string( $label ) || '' === trim( $label ) ) {
+			$label = 'Ordering paused';
+		}
+		return self::escape_html( trim( $label ) );
+	}
+
+	/**
+	 * Guarded ids whose button is disabled instead of linking to Frame
+	 * Designer. 8636 until dropouts are on sale, and every guarded id while
+	 * the shop link is off.
 	 *
 	 * @return int[]
 	 */
 	public static function coming_soon_ids() {
+		if ( ! self::shop_link_enabled() ) {
+			return self::product_ids();
+		}
 		$ids = apply_filters( 'creature_fd_only_coming_soon_ids', self::COMING_SOON_IDS );
 		return self::normalize_ids( $ids );
 	}
@@ -332,7 +370,7 @@ final class Creature_Fd_Only_Purchase {
 		}
 		foreach ( $gated as $id ) {
 			if ( self::is_coming_soon_id( $id ) ) {
-				$inner = '<span class="button disabled creature-fd-only-soon" aria-disabled="true">Coming soon</span>';
+				$inner = '<span class="button disabled creature-fd-only-soon" aria-disabled="true">' . self::disabled_label() . '</span>';
 				return $wrap ? '<div class="creature-fd-only">' . $inner . '</div>' : $inner;
 			}
 		}
@@ -485,7 +523,7 @@ final class Creature_Fd_Only_Purchase {
 		}
 		foreach ( self::ids_for_product( $product ) as $id ) {
 			if ( self::is_coming_soon_id( $id ) ) {
-				return '<span class="ast-on-card-button button disabled creature-fd-only-soon" aria-disabled="true"><span class="ast-card-action-tooltip">Coming soon</span></span>';
+				return '<span class="ast-on-card-button button disabled creature-fd-only-soon" aria-disabled="true"><span class="ast-card-action-tooltip">' . self::disabled_label() . '</span></span>';
 			}
 		}
 		$url = self::escape_url( self::designer_url() );
