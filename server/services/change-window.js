@@ -77,6 +77,8 @@ function loadDesign(designId) {
   return db.prepare('SELECT * FROM designs WHERE id = ?').get(designId) || null;
 }
 
+// Intentionally not gated by SHOP_LINK_ENABLED: an open change window on a paid
+// order must keep working.
 async function askShop(method, payload) {
   try {
     return await woocommerce.requestChange(method, payload);

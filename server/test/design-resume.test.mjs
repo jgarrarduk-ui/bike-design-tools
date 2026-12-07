@@ -24,6 +24,8 @@ delete process.env.EMAIL_REPLY_TO;
 delete process.env.FRAME_DESIGNER_URL;
 delete process.env.FD_LEAD_TIME;
 delete process.env.REVIEW_LEAD_TIME_DAYS;
+// These cases cover the shop-linked save and checkout redirect.
+process.env.SHOP_LINK_ENABLED = '1';
 
 const require = createRequire(import.meta.url);
 const db = require('../db');

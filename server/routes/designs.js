@@ -7,6 +7,11 @@
  *   Saves the design, mints a resume_token, stores product_ids, creates a
  *   WooCommerce pending order, and emails edit + checkout links.
  *
+ * With SHOP_LINK_ENABLED off (the default, services/shop-link.js), the save
+ * makes no Woo call, ignores productIds, emails the edit link only, and
+ * answers { designId, checkoutUrl: null, shopLink: false, message }.
+ * The checkout route answers 410 with a "paused" page.
+ *
  * GET /api/designs/:id?resume=
  *   Hydrate for Frame Designer. Token must match. 404 otherwise.
  *   A bare design id is not enough.
@@ -40,6 +45,7 @@ const woocommerce = require('../services/woocommerce');
 const email = require('../services/email');
 const cleanup = require('../services/unpaid-cleanup');
 const changeWindow = require('../services/change-window');
+const { isShopLinkEnabled } = require('../services/shop-link');
 
 const router = express.Router();
 
@@ -136,6 +142,39 @@ function isSafeRedirect(url) {
   return parsed.protocol === 'http:' && local;
 }
 
+// Old save emails still link to /checkout, so the parked page ignores the token
+// and the design lookup: it must not 404 or 500.
+function plainFrameDesignerUrl() {
+  try {
+    const url = new URL(process.env.FRAME_DESIGNER_URL || FRAME_DESIGNER_DEFAULT);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return FRAME_DESIGNER_DEFAULT;
+    url.username = '';
+    url.password = '';
+    url.search = '';
+    url.hash = '';
+    return url.toString();
+  } catch {
+    return FRAME_DESIGNER_DEFAULT;
+  }
+}
+
+function pausedCheckoutPage() {
+  const href = plainFrameDesignerUrl()
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shop ordering is paused</title></head>
+<body style="font-family:monospace;padding:40px 20px;">
+  <p>Shop ordering is paused. Your design is saved. Open the edit link in your email to keep working on it.</p>
+  <p><a href="${href}">Frame Designer</a></p>
+</body>
+</html>`;
+}
+
 async function recreatePendingOrder(design) {
   const params = parseJson(design.params, {});
   const selection = storedProductSelection(design.product_ids);
@@ -171,9 +210,10 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'params (bike geometry object) is required.' });
   }
 
+  const shopLink = isShopLinkEnabled();
   let selectedProductIds;
   let implicitDefault = false;
-  if (woocommerce.isConfigured()) {
+  if (shopLink && woocommerce.isConfigured()) {
     try {
       implicitDefault = productIds == null;
       selectedProductIds = woocommerce.resolveProductIds(productIds);
@@ -217,7 +257,7 @@ router.post('/', async (req, res) => {
   let checkoutUrl;
   let wcOrderId;
 
-  if (woocommerce.isConfigured()) {
+  if (shopLink && woocommerce.isConfigured()) {
     try {
       const result = await woocommerce.createOrder({
         designId,
@@ -241,7 +281,7 @@ router.post('/', async (req, res) => {
     }
   }
 
-  if (!checkoutUrl) {
+  if (shopLink && !checkoutUrl) {
     const base = publicBase();
     checkoutUrl = `${base}/order-confirmation?design=${designId}&status=pending`;
     const reason = woocommerce.isConfigured()
@@ -258,10 +298,14 @@ router.post('/', async (req, res) => {
     designName,
     designId,
     editUrl: frameDesignerEditUrl(designId, resumeToken),
-    checkoutUrl: apiCheckoutUrl(designId, resumeToken),
+    checkoutUrl: shopLink ? apiCheckoutUrl(designId, resumeToken) : null,
   }).catch((err) => {
     console.warn('[designs] Confirmation email failed:', err.message);
   });
+
+  if (!shopLink) {
+    return res.json({ designId, checkoutUrl: null, shopLink: false, message: 'Design saved.' });
+  }
 
   return res.json({
     designId,
@@ -271,6 +315,11 @@ router.post('/', async (req, res) => {
 });
 
 router.get('/:id/checkout', async (req, res) => {
+  if (!isShopLinkEnabled()) {
+    res.set('Cache-Control', 'no-store, private');
+    return res.status(410).type('text/html').send(pausedCheckoutPage());
+  }
+
   const design = loadResumableDesign(req.params.id, resumeFromQuery(req));
   if (!design) return res.status(404).type('text/plain').send('Design not found.');
 

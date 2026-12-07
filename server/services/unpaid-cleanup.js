@@ -89,6 +89,7 @@ async function expireDesign(design, cancelOrder) {
  * @param {{ cancelOrder?: (id: string) => Promise<object> }} [opts]
  */
 async function run(opts = {}) {
+  // Intentionally not gated by SHOP_LINK_ENABLED: purge and cleanup are wind-down, not shop-linking.
   const cancelOrder = Object.prototype.hasOwnProperty.call(opts, 'cancelOrder')
     ? opts.cancelOrder
     : (woocommerce.isConfigured() ? woocommerce.cancelPendingOrder : null);

@@ -21,6 +21,8 @@ delete process.env.SMTP_HOST;
 delete process.env.SMTP_USER;
 delete process.env.SMTP_PASS;
 delete process.env.RESEND_API_KEY;
+// These cases cover order creation and the paid webhook.
+process.env.SHOP_LINK_ENABLED = '1';
 
 const require = createRequire(import.meta.url);
 const woocommerce = require('../services/woocommerce');

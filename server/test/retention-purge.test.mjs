@@ -59,11 +59,22 @@ const names = [
   'review-html-escape',
 ];
 
-function runCase(name, dryRun) {
+// These post to the order-updated webhook, which is ignored while the shop link
+// is parked, so they only run with it on.
+const webhookCases = new Set([
+  'webhook-cancel-keeps-paid',
+  'anonymised-webhook',
+  'cancel-webhook-harmless',
+  'cancel-paid-webhook-processed',
+  'anonymised-own-cancel-no-alert',
+  'anonymised-foreign-cancel-alerts',
+]);
+
+function runCase(name, dryRun, shopLink) {
   const dbPath = path.join(os.tmpdir(), `creature-retention-${name}-${process.pid}-${Date.now()}.db`);
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./retention-case.mjs', import.meta.url), {
-      workerData: { name, dbPath, dryRun: dryRun === undefined ? '0' : dryRun },
+      workerData: { name, dbPath, dryRun: dryRun === undefined ? '0' : dryRun, shopLink },
     });
     let settled = false;
     const finish = (fn, value) => {
@@ -88,8 +99,13 @@ function runCase(name, dryRun) {
 for (const name of names) {
   const dryRun = name === 'dry-run' || name === 'cancel-dry-run' ? '1' : name === 'dry-run-default-on' ? null : '0';
   test(name, async () => {
-    await runCase(name, dryRun);
+    await runCase(name, dryRun, '1');
   });
+  if (!webhookCases.has(name)) {
+    test(`${name} (shop link off)`, async () => {
+      await runCase(name, dryRun, '');
+    });
+  }
 }
 
 test('retention cases are listed', () => {

@@ -7,6 +7,8 @@ import express from 'express';
 
 const dbPath = workerData.dbPath;
 process.env.DB_PATH = dbPath;
+if (workerData.shopLink) process.env.SHOP_LINK_ENABLED = workerData.shopLink;
+else delete process.env.SHOP_LINK_ENABLED;
 delete process.env.WC_URL;
 delete process.env.WC_CONSUMER_KEY;
 delete process.env.WC_CONSUMER_SECRET;
