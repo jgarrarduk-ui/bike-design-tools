@@ -19,7 +19,8 @@ during the dual-host period.
 Each tool is a static page: no build step, open it directly or serve the
 folder. `index.html` at the repo root is the landing page that links to all
 four. Frame Designer also loads `config.js` (the tools-api origin) and
-`frame-shop.js` (save and checkout).
+`frame-shop.js` (save, and checkout when the shop link is on — see
+[Shop link toggle](#shop-link-toggle-parked)).
 
 Frame Designer's export screen also writes **notch templates**: a 1:1 A4 PDF
 of wrap-around cope templates for the front-triangle joints (TT and DT at the
@@ -62,7 +63,8 @@ server/                  backend: design storage, checkout, email delivery
 ## Backend (`server/`)
 
 Node/Express service behind the "buy this design" flow: stores a submitted
-design, hands off to WooCommerce for checkout, and emails the finished files
+design, hands off to WooCommerce for checkout when the shop link is on, and
+emails the finished files
 once a design is reviewed and approved. SQLite for storage (`better-sqlite3`),
 Resend's HTTPS API for email, `archiver` for zipping deliverables. Has its own
 admin panel (`server/public/admin.html`). To use Send Review Email locally,
@@ -84,7 +86,7 @@ every variable and what it's for. This talks to real payment and email
 infrastructure, so treat `.env` as a secret and keep it out of version
 control (it already is, via `server/.gitignore`).
 
-`POST /api/designs` takes an optional `productIds` array so one design can be
+When the shop link is on, `POST /api/designs` takes an optional `productIds` array so one design can be
 several WooCommerce line items. The same `design_id` and geometry summary are
 written to the order and to each line. Allowed ids come from `WC_PRODUCT_IDS`.
 If the body omits `productIds`, the order is the single `WC_PRODUCT_ID`, as
@@ -120,7 +122,61 @@ routes. In WordPress, add a webhook with topic Order updated and delivery URL
 `WC_WEBHOOK_SECRET`. Catalogue products are only referenced by id; this server
 does not publish them.
 
+## Shop link toggle (parked)
+
+The Frame Designer to WooCommerce shop link is switched off. Nothing was
+deleted. Frame Designer still saves designs, downloads JSON, and emails the
+link back to a saved design.
+
+| Switch | Where | On when | Default |
+|---|---|---|---|
+| `SHOP_LINK_ENABLED` | tools-api environment | `1`, `true`, `yes`, `on` (trimmed, any case) | off |
+| `window.CREATURE_SHOP_LINK_ENABLED` | `config.js` | the boolean `true` | `false` |
+| `creature_fd_shop_link_enabled` | WordPress option, and a filter of the same name | `'1'` | off |
+
+Off, in the tools-api:
+
+- `POST /api/designs` saves the design and sends the email with the edit link
+  only. No Woo call, `productIds` is ignored, and the response is
+  `{ designId, checkoutUrl: null, shopLink: false, message }`.
+- `GET /api/designs/:id/checkout` (links in older emails) is a 410 "Shop
+  ordering is paused" page.
+- The order-updated webhook answers 200 and does nothing. A payment that
+  arrives while off is not recorded and sends no email.
+- `GET /api/prices` is 503 `{ "error": "shop_paused" }`.
+- `GET /api/health` reports `shopLink: false`.
+
+Off, in Frame Designer: "Continue to shop" is greyed, the part picker and lead
+time are hidden, and prices are not requested. A Request-a-change link looks
+and works as before, except that no prices load.
+
+Off, on the shop: the 8634, 8635, and 8636 product buttons read "Ordering
+paused".
+
+Deliberately still running: the retention purge and unpaid cleanup (both keep
+using the `WC_*` credentials), Request a change, and Resend. Orders that
+already exist can still be paid through their order-pay link.
+
+Rollout: upload the Frame Designer files (`frame-designer.html`,
+`frame-shop.js`, `config.js`) first, then deploy the tools-api. Until the API
+is deployed it still creates an order (for its default product) on each save,
+so keep the gap short.
+
+To turn it back on: set `SHOP_LINK_ENABLED=1` on Railway, set
+`CREATURE_SHOP_LINK_ENABLED = true` in `config.js` and upload it, and set the
+WordPress option to `1`. Re-enabling the order-paid webhook is a separate
+manual step in WooCommerce (webhook ID 1 is disabled, not deleted).
+
+## Changelog
+
+- 7 Dec 2026: shop link toggle. Frame Designer shop ordering is parked, off by
+  default.
+
 ## Frame Designer checkout
+
+This section describes the shop link **on**. Save design calls the live
+tools-api in both states; ordering, Continue to shop, prices, and the checkout
+link apply only when the shop link is on.
 
 Save design and Continue to shop in Frame Designer call the live tools-api.
 The origin is `config.js` (`CREATURE_TOOLS_API_BASE`), not a secret and not
@@ -143,7 +199,8 @@ client-side export; the API does not return a file. Continue to shop follows
 `checkoutUrl` when it is a `https://creaturecycles.co.uk/.../checkout/order-pay/...`
 link. The same pending order is reused until the geometry, email, or parts
 change, so a second click does not open a second order. Products stay draft;
-this page only creates an order through the tools-api.
+when the shop link is on, this page only creates an order through the
+tools-api.
 
 Deploy `frame-designer.html`, `frame-shop.js`, and `config.js` together under
 `/apps/`. The host caches `/apps/frame-shop.js` for a year
