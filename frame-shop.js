@@ -243,7 +243,8 @@
     return data;
   }
 
-  // { shopLink: false } saves a design with no order, so no parts are sent.
+  // { shopLink: false } saves a design with no order, so no parts are sent. The
+  // body says so too, and the API honours it even when its own flag is on.
   function buildDesignPayload({ customerName, customerEmail, params, productIds, designName }, options) {
     const shopLink = !(options && options.shopLink === false);
     const ids = shopLink ? productIdsFromSelection(productIds) : [];
@@ -263,6 +264,7 @@
       params,
     };
     if (shopLink) payload.productIds = ids;
+    else payload.shopLink = false;
     const name = String(designName || '').trim();
     if (name) payload.designName = name;
     return payload;

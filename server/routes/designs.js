@@ -10,7 +10,11 @@
  * With SHOP_LINK_ENABLED off (the default, services/shop-link.js), the save
  * makes no Woo call, ignores productIds, emails the edit link only, and
  * answers { designId, checkoutUrl: null, shopLink: false, message }.
- * The checkout route answers 410 with a "paused" page.
+ * The checkout route answers 410 with a "paused" page, and the hydrate below
+ * returns no productIds or checkoutUrl.
+ *
+ * A POST body with shopLink: false (the boolean) is saved the same parked way
+ * even when SHOP_LINK_ENABLED is on.
  *
  * GET /api/designs/:id?resume=
  *   Hydrate for Frame Designer. Token must match. 404 otherwise.
@@ -30,7 +34,8 @@
  *   customerEmail: string,
  *   params: object,
  *   pdfBase64: string,
- *   productIds?: number[]
+ *   productIds?: number[],
+ *   shopLink?: false
  * }
  *
  * Response (POST): { designId, checkoutUrl, message }
@@ -109,14 +114,15 @@ function storedProductSelection(raw) {
 
 function hydrateBody(design) {
   const params = parseJson(design.params, {});
-  const parsedIds = parseJson(design.product_ids, []);
+  const shopLink = isShopLinkEnabled();
+  const parsedIds = shopLink ? parseJson(design.product_ids, []) : [];
   return {
     designId: design.id,
     params: params && typeof params === 'object' ? params : {},
     productIds: Array.isArray(parsedIds) ? parsedIds : [],
     customerName: design.customer_name,
     customerEmail: design.customer_email,
-    checkoutUrl: design.wc_checkout_url || null,
+    checkoutUrl: (shopLink && design.wc_checkout_url) || null,
   };
 }
 
@@ -210,7 +216,8 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'params (bike geometry object) is required.' });
   }
 
-  const shopLink = isShopLinkEnabled();
+  // A parked Frame Designer says so, and must not leave an orphan pending order.
+  const shopLink = isShopLinkEnabled() && req.body.shopLink !== false;
   let selectedProductIds;
   let implicitDefault = false;
   if (shopLink && woocommerce.isConfigured()) {

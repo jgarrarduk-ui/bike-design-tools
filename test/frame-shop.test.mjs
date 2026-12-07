@@ -377,11 +377,11 @@ test('fetchHydratedDesign requires a matching design id', async () => {
 test('Save design keeps its label, downloads JSON, and hydrates only with resume', () => {
   const html = readFileSync(new URL('../frame-designer.html', import.meta.url), 'utf8');
   assert.match(html, /id="shop-save-btn" onclick="saveDesignFromModal\(\)">Save design</);
-  assert.match(html, /id="shop-continue" onclick="continueToShop\(\)">Continue to shop</);
+  assert.match(html, /id="shop-continue" onclick="continueToShop\(\)" disabled aria-disabled="true">Continue to shop</);
   assert.equal(/id="shop-save"[\s>]/.test(html), false);
   assert.equal((html.match(/id="shop-save-btn"/g) || []).length, 1);
   assert.equal((html.match(/id="shop-save-hint"/g) || []).length, 1);
-  assert.match(html, /src="frame-shop\.js\?v=20261207a"/);
+  assert.match(html, /src="frame-shop\.js\?v=20261207b"/);
   assert.match(html, /id="shop-total">Price shown at checkout</);
   assert.match(html, /FrameShop\.fetchPrices\(toolsApiBase\(\)\)/);
   assert.match(html, /loadShopPrices\(\)/);
@@ -665,6 +665,7 @@ test('the parked payload has no productIds; the linked one still needs a part', 
     customerEmail: 'ada@example.com',
     params: PARAMS,
     designName: 'Night Train',
+    shopLink: false,
   });
   const ticked = FrameShop.buildDesignPayload({ ...SAVE_INPUT, productIds: [8634] }, { shopLink: false });
   assert.equal('productIds' in ticked, false);
@@ -677,6 +678,10 @@ test('the parked payload has no productIds; the linked one still needs a part', 
     /Choose at least one design file\./,
   );
   assert.deepEqual(FrameShop.buildDesignPayload({ ...SAVE_INPUT, productIds: [8634] }).productIds, [8634]);
+  for (const options of [undefined, { shopLink: true }]) {
+    const linked = FrameShop.buildDesignPayload({ ...SAVE_INPUT, productIds: [8634] }, options);
+    assert.equal('shopLink' in linked, false);
+  }
 });
 
 test('save responses: parked accepts no link; linked still rejects a bad one', () => {
@@ -835,6 +840,7 @@ test('parked page: greys ordering, saves without parts, and never navigates', as
   await page.saveDesignFromModal();
   assert.equal(log.fetches.length, 1);
   assert.equal('productIds' in log.fetches[0].body, false);
+  assert.equal(log.fetches[0].body.shopLink, false);
   assert.equal(log.pickerReads, 0);
   assert.equal(element('shop-status').textContent, OFF_SAVED + ' JSON downloaded.');
   assert.equal(element('shop-status').classList.contains('is-error'), false);
@@ -874,12 +880,31 @@ test('linked page with a parked server shows the paused message and stays put', 
   assert.equal(element('shop-continue').disabled, false);
   assert.equal(element('shop-paused-note').hidden, true);
   assert.equal(element('shop-parts-block').hidden, false);
+  assert.match(element('shop-intro').textContent, /^Save this frame, then continue to checkout/);
   await page.continueToShop();
   assert.deepEqual(log.fetches[0].body.productIds, [8634]);
+  assert.equal('shopLink' in log.fetches[0].body, false);
   assert.equal(element('shop-status').textContent, 'Design saved. Shop ordering is paused.');
   assert.equal(element('shop-status').classList.contains('is-error'), false);
   assert.equal(session().checkoutUrl, '');
   assert.deepEqual(log.navigations, []);
+});
+
+test('linked page re-enables the Continue button the markup disables', () => {
+  const { page, element } = shopPage({ flag: true });
+  element('shop-continue').disabled = true;
+  element('shop-continue').attributes['aria-disabled'] = 'true';
+  page.applyShopPause();
+  assert.equal(element('shop-continue').disabled, false);
+  assert.equal('aria-disabled' in element('shop-continue').attributes, false);
+});
+
+test('the static markup is already parked before any script runs', () => {
+  const html = readFileSync(new URL('../frame-designer.html', import.meta.url), 'utf8');
+  assert.match(html, /<p id="shop-intro">Save this frame to get a link to edit it later\. Saving also downloads JSON on this computer\. A link to edit it later is emailed to you\.<\/p>/);
+  assert.match(html, /<button [^>]*id="shop-continue"[^>]* disabled aria-disabled="true">/);
+  assert.match(html, /id="shop-customer-name"[^>]*placeholder="your name"/);
+  assert.equal(html.includes('name for the order'), false);
 });
 
 test('linked page still follows an order-pay link', async () => {
@@ -921,6 +946,7 @@ test('the page carries the paused markup and the new script version', () => {
   assert.match(html, /id="shop-paused-note" hidden>Shop ordering is paused\.</);
   assert.match(html, /id="shop-paused-panel-note" hidden>Shop ordering is paused\.</);
   assert.match(html, /id="shop-parts-block"/);
-  assert.match(html, /src="frame-shop\.js\?v=20261207a"/);
+  assert.match(html, /src="config\.js\?v=20261207a"/);
+  assert.match(html, /src="frame-shop\.js\?v=20261207b"/);
   assert.match(html, /try \{ applyShopPause\(\); \}/);
 });

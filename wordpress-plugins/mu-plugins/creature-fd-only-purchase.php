@@ -52,7 +52,9 @@
  * Off unless the option creature_fd_shop_link_enabled is '1' (filter of the
  * same name). While off, every guarded product shows a disabled "Ordering
  * paused" button (filter creature_fd_only_paused_label) with no Frame Designer
- * link and no lead time. The basket guard and order-pay do not change.
+ * link and no lead time. The basket guard also refuses every new add of a
+ * guarded product, design_id or not, and its notice says ordering is paused.
+ * Order-pay does not change.
  */
 
 if ( ! defined( 'ABSPATH' ) && PHP_SAPI !== 'cli' ) {
@@ -68,6 +70,7 @@ final class Creature_Fd_Only_Purchase {
 	const COMING_SOON_IDS = array( 8636 );
 	const DESIGNER_URL    = '/apps/frame-designer.html';
 	const NOTICE          = 'Design your part in Frame Designer first.';
+	const PAUSED_NOTICE   = 'Ordering is paused for now.';
 
 	/** @var bool */
 	private static $booted = false;
@@ -285,6 +288,7 @@ final class Creature_Fd_Only_Purchase {
 	 * A gated add is allowed when design_id is already on the cart item data
 	 * or is present on the request (the classic form copies it on during
 	 * woocommerce_add_cart_item_data, which runs after validation).
+	 * While the shop link is off, no gated add is allowed.
 	 *
 	 * @param int    $product_id
 	 * @param int    $variation_id
@@ -295,6 +299,9 @@ final class Creature_Fd_Only_Purchase {
 	public static function add_is_allowed( $product_id, $variation_id, array $cart_item_data, $request_design_id ) {
 		if ( ! self::is_gated_line( $product_id, $variation_id ) ) {
 			return true;
+		}
+		if ( ! self::shop_link_enabled() ) {
+			return false;
 		}
 		if ( '' !== self::item_design_id( $cart_item_data ) ) {
 			return true;
@@ -414,12 +421,16 @@ final class Creature_Fd_Only_Purchase {
 
 	/**
 	 * Notice text. The URL is the link destination and the visible href so a
-	 * channel that strips tags still shows where to go.
+	 * channel that strips tags still shows where to go. While the shop link is
+	 * off there is nowhere to go, so the notice has no link.
 	 *
 	 * @return string
 	 */
 	public static function notice_html() {
-		$url = self::escape_url( self::designer_url() );
+		if ( ! self::shop_link_enabled() ) {
+			return self::escape_html( self::PAUSED_NOTICE );
+		}
+		$url =self::escape_url( self::designer_url() );
 		return self::NOTICE . ' <a href="' . $url . '">' . self::escape_html( self::designer_url() ) . '</a>';
 	}
 
@@ -427,6 +438,9 @@ final class Creature_Fd_Only_Purchase {
 	 * @return string
 	 */
 	public static function notice_plain() {
+		if ( ! self::shop_link_enabled() ) {
+			return self::PAUSED_NOTICE;
+		}
 		return self::NOTICE . ' ' . self::designer_url();
 	}
 

@@ -138,7 +138,11 @@ Off, in the tools-api:
 
 - `POST /api/designs` saves the design and sends the email with the edit link
   only. No Woo call, `productIds` is ignored, and the response is
-  `{ designId, checkoutUrl: null, shopLink: false, message }`.
+  `{ designId, checkoutUrl: null, shopLink: false, message }`. A body with
+  `shopLink: false`, which a parked Frame Designer sends, is saved this way
+  even when `SHOP_LINK_ENABLED` is on.
+- `GET /api/designs/:id?resume=` returns an empty `productIds` and a null
+  `checkoutUrl`.
 - `GET /api/designs/:id/checkout` (links in older emails) is a 410 "Shop
   ordering is paused" page.
 - The order-updated webhook answers 200 and does nothing. A payment that
@@ -151,16 +155,20 @@ time are hidden, and prices are not requested. A Request-a-change link looks
 and works as before, except that no prices load.
 
 Off, on the shop: the 8634, 8635, and 8636 product buttons read "Ordering
-paused".
+paused", and new basket adds of those products are refused.
 
 Deliberately still running: the retention purge and unpaid cleanup (both keep
 using the `WC_*` credentials), Request a change, and Resend. Orders that
 already exist can still be paid through their order-pay link.
 
-Rollout: upload the Frame Designer files (`frame-designer.html`,
-`frame-shop.js`, `config.js`) first, then deploy the tools-api. Until the API
-is deployed it still creates an order (for its default product) on each save,
-so keep the gap short.
+Rollout: deploy the new tools-api first (`SHOP_LINK_ENABLED` unset), then
+upload the Frame Designer files (`frame-designer.html`, `frame-shop.js`,
+`config.js`) within minutes. While the public API is down (Railway 404),
+uploading Frame Designer first is acceptable, but never restart the OLD API
+under the NEW Frame Designer: that pairing creates a pending Woo order for the
+default product and emails a payable checkout link.
+`creature-fd-only-purchase.php` 1.3.0 can go in with Frame Designer and the
+API, or just after.
 
 To turn it back on: set `SHOP_LINK_ENABLED=1` on Railway, set
 `CREATURE_SHOP_LINK_ENABLED = true` in `config.js` and upload it, and set the

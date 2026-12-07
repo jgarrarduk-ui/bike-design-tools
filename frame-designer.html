@@ -1587,10 +1587,10 @@
 <div id="shop-modal-overlay" onclick="handleShopOverlayClick(event)">
   <div id="shop-modal" role="dialog" aria-labelledby="shop-title" aria-modal="true">
     <h2 id="shop-title">Save design</h2>
-    <p id="shop-intro">Save this frame, then continue to checkout for the design files. Saving also downloads JSON on this computer. A link to edit later, and a link to checkout, are emailed to you.</p>
+    <p id="shop-intro">Save this frame to get a link to edit it later. Saving also downloads JSON on this computer. A link to edit it later is emailed to you.</p>
     <div class="shop-field">
       <label for="shop-customer-name">your name</label>
-      <input id="shop-customer-name" type="text" autocomplete="name" placeholder="name for the order">
+      <input id="shop-customer-name" type="text" autocomplete="name" placeholder="your name">
     </div>
     <div class="shop-field">
       <label for="shop-customer-email">email</label>
@@ -1633,7 +1633,7 @@
     <div class="shop-actions">
       <button type="button" id="shop-download" onclick="downloadDesignJson()">Download JSON</button>
       <button type="button" id="shop-save-btn" onclick="saveDesignFromModal()">Save design</button>
-      <button type="button" id="shop-continue" onclick="continueToShop()">Continue to shop</button>
+      <button type="button" id="shop-continue" onclick="continueToShop()" disabled aria-disabled="true">Continue to shop</button>
     </div>
     <button type="button" class="shop-cancel" onclick="closeShop()">cancel</button>
   </div>
@@ -1663,9 +1663,9 @@ viewBox="0 0 42000 7000"
 </svg>
 
 </script>
-<script src="config.js"></script>
+<script src="config.js?v=20261207a"></script>
 <!-- /apps/frame-shop.js is cached for a year. Bump ?v= when that file changes. -->
-<script src="frame-shop.js?v=20261207a"></script>
+<script src="frame-shop.js?v=20261207b"></script>
 <script>
 'use strict';
 // ═══════════════════════════════════════════════════════
@@ -4687,7 +4687,10 @@ function applyShopPause(){
     if(el) el.hidden = paused;
   });
   const intro = byId('shop-intro');
-  if(paused && intro) intro.textContent = 'Save this frame to get a link to edit it later. Saving also downloads JSON on this computer. A link to edit it later is emailed to you.';
+  // The markup carries the paused wording, so the linked wording is set here.
+  if(intro) intro.textContent = paused
+    ? 'Save this frame to get a link to edit it later. Saving also downloads JSON on this computer. A link to edit it later is emailed to you.'
+    : 'Save this frame, then continue to checkout for the design files. Saving also downloads JSON on this computer. A link to edit later, and a link to checkout, are emailed to you.';
 }
 
 function loadShopPrices(){

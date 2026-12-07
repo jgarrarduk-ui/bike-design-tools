@@ -217,6 +217,69 @@ describe('shop link toggle', { concurrency: false }, () => {
     assert.match(resendCalls()[0].body.html, /Take me to checkout/);
   });
 
+  test('on: a body with shopLink false is saved parked, with no Woo order', async () => {
+    process.env.SHOP_LINK_ENABLED = '1';
+    await withWooForbidden(async () => {
+      const res = await save('on-parked-page@example.com', { shopLink: false, productIds: [9999] });
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, {
+        designId: res.body.designId,
+        checkoutUrl: null,
+        shopLink: false,
+        message: 'Design saved.',
+      });
+      const row = rowFor(res.body.designId);
+      assert.equal(row.status, 'pending');
+      assert.equal(row.wc_order_id, null);
+      assert.equal(row.wc_checkout_url, null);
+      assert.equal(row.product_ids, null);
+
+      await settle();
+      assert.equal(resendCalls().length, 1);
+      assert.equal(wooCalls().length, 0);
+      const mail = resendCalls()[0].body;
+      assert.ok(mail.text.includes(`design=${row.id}&resume=${row.resume_token}`));
+      assert.equal(/checkout/i.test(mail.text + mail.html), false);
+    });
+  });
+
+  test('on: only the boolean false parks a save', async () => {
+    process.env.SHOP_LINK_ENABLED = '1';
+    stubFetch(() => json({
+      id: 7150,
+      order_key: 'k7150',
+      payment_url: 'https://shop.example/checkout/order-pay/7150/?key=k7150',
+    }, 201));
+    for (const shopLink of [true, 'false', 0, null]) {
+      const res = await save('on-not-false@example.com', { shopLink, productIds: [8634] });
+      assert.equal(res.status, 200, String(shopLink));
+      assert.match(res.body.checkoutUrl, /order-pay\/7150/, String(shopLink));
+    }
+    await settle();
+  });
+
+  test('hydrate drops the stored parts and checkout link only while off', async () => {
+    const id = 'parked-hydrate';
+    const token = 'ef'.repeat(32);
+    const link = 'https://shop.example/checkout/order-pay/13/';
+    db.prepare(`
+      INSERT INTO designs (id, customer_name, customer_email, params, status, resume_token, product_ids, wc_order_id, wc_checkout_url, resume_expires_at)
+      VALUES (?, 'Ada', 'parked-hydrate@example.com', ?, 'checkout_created', ?, '[8634]', '13', ?, datetime('now', '+1 day'))
+    `).run(id, JSON.stringify(PARAMS), token, link);
+
+    const off = await request('GET', `/api/designs/${id}?resume=${token}`);
+    assert.equal(off.status, 200);
+    assert.deepEqual(off.body.productIds, []);
+    assert.equal(off.body.checkoutUrl, null);
+    assert.deepEqual(off.body.params, PARAMS);
+
+    process.env.SHOP_LINK_ENABLED = '1';
+    const on = await request('GET', `/api/designs/${id}?resume=${token}`);
+    assert.deepEqual(on.body.productIds, [8634]);
+    assert.equal(on.body.checkoutUrl, link);
+    db.prepare('DELETE FROM designs WHERE id = ?').run(id);
+  });
+
   test('off: an old checkout link gets a 410 page with no token and no Woo call', async () => {
     const id = 'parked-old-link';
     const token = 'cd'.repeat(32);
