@@ -13,6 +13,7 @@ const downloadRouter  = require('./routes/download');
 const reviewRouter    = require('./routes/review');
 const adminRouter     = require('./routes/admin');
 const email           = require('./services/email');
+const { isShopLinkEnabled } = require('./services/shop-link');
 const { scheduleUnpaidCleanup } = require('./services/unpaid-cleanup');
 const { scheduleRetentionPurge } = require('./services/retention-purge');
 
@@ -46,6 +47,7 @@ app.get('/api/health', (_req, res) => {
     status:      'ok',
     woocommerce: !!(process.env.WC_URL && process.env.WC_CONSUMER_KEY),
     email:       email.isConfigured(),
+    shopLink:    isShopLinkEnabled(),
     ts:          new Date().toISOString(),
   });
 });
@@ -78,6 +80,7 @@ app.listen(PORT, () => {
   console.log(`  WooCommerce : ${process.env.WC_URL   || '(not configured)'}`);
   console.log(`  Email       : ${email.isConfigured() ? 'Resend API' : '(SMTP_PASS / RESEND_API_KEY not set)'}`);
   console.log(`  DB          : ${process.env.DB_PATH   || './data/designs.db'}`);
+  console.log(`  Shop link   : ${isShopLinkEnabled() ? 'on' : 'off'}`);
   adminRouter.warnIfAdminUnconfigured();
   scheduleUnpaidCleanup();
   scheduleRetentionPurge();

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Creature Cycles Frame Designer Only Purchase
  * Description: Frame Designer is the only way to buy the BB yoke (8634), SS yoke (8635), and dropouts (8636). Hides the catalogue add-to-cart control and rejects basket lines with no design_id. Must-use plugin. Does not touch REST-created orders or order-pay.
- * Version: 1.2.1
+ * Version: 1.3.0
  * Author: Creature Cycles
  * License: GPL-2.0-or-later
  *
@@ -46,6 +46,16 @@
  * that plugin is loaded, otherwise the creature_fd_lead_time filter (default
  * "5 working days"). 8636 Coming soon does not get the line. The price, the
  * basket guard, and order totals are unchanged.
+ *
+ * Shop link (parked)
+ * ------------------
+ * Off unless the option creature_fd_shop_link_enabled is '1' (filter of the
+ * same name). While off, every guarded product shows a disabled "Ordering
+ * paused" button (filter creature_fd_only_paused_label) with no Frame Designer
+ * link and no lead time. The basket guard also refuses every new add of a
+ * guarded product, design_id or not, and its notice says ordering is paused.
+ * Guarded lines already in the basket are removed the same way. Order-pay does
+ * not change.
  */
 
 if ( ! defined( 'ABSPATH' ) && PHP_SAPI !== 'cli' ) {
@@ -61,6 +71,7 @@ final class Creature_Fd_Only_Purchase {
 	const COMING_SOON_IDS = array( 8636 );
 	const DESIGNER_URL    = '/apps/frame-designer.html';
 	const NOTICE          = 'Design your part in Frame Designer first.';
+	const PAUSED_NOTICE   = 'Ordering is paused for now.';
 
 	/** @var bool */
 	private static $booted = false;
@@ -125,12 +136,43 @@ final class Creature_Fd_Only_Purchase {
 	}
 
 	/**
-	 * Guarded ids whose button stays "Coming soon" instead of linking to
-	 * Frame Designer. 8636 until dropouts are on sale.
+	 * Whether Frame Designer ordering is on. Off by default.
+	 *
+	 * @return bool
+	 */
+	public static function shop_link_enabled() {
+		$option  = function_exists( 'get_option' ) ? get_option( 'creature_fd_shop_link_enabled', '' ) : '';
+		$enabled = apply_filters( 'creature_fd_shop_link_enabled', '1' === $option || 1 === $option );
+		return true === $enabled || '1' === $enabled || 1 === $enabled;
+	}
+
+	/**
+	 * Label on the disabled button.
+	 *
+	 * @return string Escaped.
+	 */
+	private static function disabled_label() {
+		if ( self::shop_link_enabled() ) {
+			return 'Coming soon';
+		}
+		$label = apply_filters( 'creature_fd_only_paused_label', 'Ordering paused' );
+		if ( ! is_string( $label ) || '' === trim( $label ) ) {
+			$label = 'Ordering paused';
+		}
+		return self::escape_html( trim( $label ) );
+	}
+
+	/**
+	 * Guarded ids whose button is disabled instead of linking to Frame
+	 * Designer. 8636 until dropouts are on sale, and every guarded id while
+	 * the shop link is off.
 	 *
 	 * @return int[]
 	 */
 	public static function coming_soon_ids() {
+		if ( ! self::shop_link_enabled() ) {
+			return self::product_ids();
+		}
 		$ids = apply_filters( 'creature_fd_only_coming_soon_ids', self::COMING_SOON_IDS );
 		return self::normalize_ids( $ids );
 	}
@@ -247,6 +289,7 @@ final class Creature_Fd_Only_Purchase {
 	 * A gated add is allowed when design_id is already on the cart item data
 	 * or is present on the request (the classic form copies it on during
 	 * woocommerce_add_cart_item_data, which runs after validation).
+	 * While the shop link is off, no gated add is allowed.
 	 *
 	 * @param int    $product_id
 	 * @param int    $variation_id
@@ -257,6 +300,9 @@ final class Creature_Fd_Only_Purchase {
 	public static function add_is_allowed( $product_id, $variation_id, array $cart_item_data, $request_design_id ) {
 		if ( ! self::is_gated_line( $product_id, $variation_id ) ) {
 			return true;
+		}
+		if ( ! self::shop_link_enabled() ) {
+			return false;
 		}
 		if ( '' !== self::item_design_id( $cart_item_data ) ) {
 			return true;
@@ -286,6 +332,27 @@ final class Creature_Fd_Only_Purchase {
 		}
 		$cart_item_data['design_id'] = $design_id;
 		return $cart_item_data;
+	}
+
+	/**
+	 * Cart keys for every guarded product line, design_id or not.
+	 *
+	 * @param array $cart
+	 * @return string[]
+	 */
+	public static function gated_line_keys( array $cart ) {
+		$keys = array();
+		foreach ( $cart as $key => $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$product_id   = isset( $item['product_id'] ) ? (int) $item['product_id'] : 0;
+			$variation_id = isset( $item['variation_id'] ) ? (int) $item['variation_id'] : 0;
+			if ( self::is_gated_line( $product_id, $variation_id ) ) {
+				$keys[] = (string) $key;
+			}
+		}
+		return $keys;
 	}
 
 	/**
@@ -332,7 +399,7 @@ final class Creature_Fd_Only_Purchase {
 		}
 		foreach ( $gated as $id ) {
 			if ( self::is_coming_soon_id( $id ) ) {
-				$inner = '<span class="button disabled creature-fd-only-soon" aria-disabled="true">Coming soon</span>';
+				$inner = '<span class="button disabled creature-fd-only-soon" aria-disabled="true">' . self::disabled_label() . '</span>';
 				return $wrap ? '<div class="creature-fd-only">' . $inner . '</div>' : $inner;
 			}
 		}
@@ -376,11 +443,15 @@ final class Creature_Fd_Only_Purchase {
 
 	/**
 	 * Notice text. The URL is the link destination and the visible href so a
-	 * channel that strips tags still shows where to go.
+	 * channel that strips tags still shows where to go. While the shop link is
+	 * off there is nowhere to go, so the notice has no link.
 	 *
 	 * @return string
 	 */
 	public static function notice_html() {
+		if ( ! self::shop_link_enabled() ) {
+			return self::escape_html( self::PAUSED_NOTICE );
+		}
 		$url = self::escape_url( self::designer_url() );
 		return self::NOTICE . ' <a href="' . $url . '">' . self::escape_html( self::designer_url() ) . '</a>';
 	}
@@ -389,6 +460,9 @@ final class Creature_Fd_Only_Purchase {
 	 * @return string
 	 */
 	public static function notice_plain() {
+		if ( ! self::shop_link_enabled() ) {
+			return self::PAUSED_NOTICE;
+		}
 		return self::NOTICE . ' ' . self::designer_url();
 	}
 
@@ -485,7 +559,7 @@ final class Creature_Fd_Only_Purchase {
 		}
 		foreach ( self::ids_for_product( $product ) as $id ) {
 			if ( self::is_coming_soon_id( $id ) ) {
-				return '<span class="ast-on-card-button button disabled creature-fd-only-soon" aria-disabled="true"><span class="ast-card-action-tooltip">Coming soon</span></span>';
+				return '<span class="ast-on-card-button button disabled creature-fd-only-soon" aria-disabled="true"><span class="ast-card-action-tooltip">' . self::disabled_label() . '</span></span>';
 			}
 		}
 		$url = self::escape_url( self::designer_url() );
@@ -692,7 +766,8 @@ final class Creature_Fd_Only_Purchase {
 
 	/**
 	 * Drops guarded lines that were already in the basket with no design_id
-	 * (old sessions, or a Store API add that skipped validation). One notice.
+	 * (old sessions, or a Store API add that skipped validation). While the
+	 * shop link is off, drops every guarded line, design_id or not. One notice.
 	 */
 	public static function on_check_cart_items() {
 		if ( ! function_exists( 'WC' ) ) {
@@ -710,7 +785,9 @@ final class Creature_Fd_Only_Purchase {
 		if ( ! is_array( $contents ) ) {
 			return;
 		}
-		$keys = self::bare_line_keys( $contents );
+		$keys = self::shop_link_enabled()
+			? self::bare_line_keys( $contents )
+			: self::gated_line_keys( $contents );
 		if ( ! $keys ) {
 			return;
 		}

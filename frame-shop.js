@@ -10,6 +10,13 @@
   'use strict';
 
   const SESSION_KEY = 'creature.frameDesign';
+  const SHOP_PAUSED_MESSAGE = 'Shop ordering is paused.';
+
+  // config.js. Only the boolean true switches ordering on.
+  function shopLinkEnabled(root) {
+    const scope = root === undefined ? globalThis : root;
+    return !!scope && scope.CREATURE_SHOP_LINK_ENABLED === true;
+  }
 
   // Same phrase as the WordPress creature_fd_lead_time filter and FD_LEAD_TIME.
   // This file cannot read either of those. Keep the three copies in step.
@@ -236,9 +243,12 @@
     return data;
   }
 
-  function buildDesignPayload({ customerName, customerEmail, params, productIds, designName }) {
-    const ids = productIdsFromSelection(productIds);
-    if (!ids.length) {
+  // { shopLink: false } saves a design with no order, so no parts are sent. The
+  // body says so too, and the API honours it even when its own flag is on.
+  function buildDesignPayload({ customerName, customerEmail, params, productIds, designName }, options) {
+    const shopLink = !(options && options.shopLink === false);
+    const ids = shopLink ? productIdsFromSelection(productIds) : [];
+    if (shopLink && !ids.length) {
       const err = new Error('Choose at least one design file.');
       err.status = 400;
       throw err;
@@ -252,8 +262,9 @@
       customerName: String(customerName || '').trim(),
       customerEmail: String(customerEmail || '').trim(),
       params,
-      productIds: ids,
     };
+    if (shopLink) payload.productIds = ids;
+    else payload.shopLink = false;
     const name = String(designName || '').trim();
     if (name) payload.designName = name;
     return payload;
@@ -309,6 +320,44 @@
       };
     }
     return { action: 'post', productIds: ids };
+  }
+
+  // The parked equivalent of checkoutPlan: an unchanged geometry and email is
+  // not posted twice. Parts and any stored checkout link are ignored.
+  function savedDesignPlan({ saved, params, email }) {
+    if (saved && saved.designId && saved.snapshot) {
+      let previous = null;
+      try { previous = JSON.parse(saved.snapshot); } catch { previous = null; }
+      if (
+        previous &&
+        JSON.stringify(previous.params) === JSON.stringify(params) &&
+        previous.email === String(email || '').trim().toLowerCase()
+      ) {
+        return { action: 'reuse', designId: saved.designId, productIds: [] };
+      }
+    }
+    return { action: 'post', productIds: [] };
+  }
+
+  // What a POST /api/designs response means for the page. With ordering parked,
+  // here or on the server, no checkout link is kept.
+  function saveOutcome(data, shopLink) {
+    const designId = designIdFromResponse(data);
+    if (!designId) throw new Error('The tools API did not return a design id.');
+    if (!shopLink) {
+      return {
+        designId,
+        checkoutUrl: '',
+        message: 'Design saved. A link to edit it later has been emailed to you.',
+      };
+    }
+    if (data.shopLink === false || !data.checkoutUrl) {
+      return { designId, checkoutUrl: '', message: 'Design saved. ' + SHOP_PAUSED_MESSAGE };
+    }
+    if (!isOrderPayUrl(data.checkoutUrl)) {
+      throw new Error('The tools API did not return a checkout link.');
+    }
+    return { designId, checkoutUrl: data.checkoutUrl, message: 'Design saved.' };
   }
 
   function writeSession(storage, record) {
@@ -520,6 +569,10 @@
 
   return {
     SESSION_KEY,
+    SHOP_PAUSED_MESSAGE,
+    shopLinkEnabled,
+    savedDesignPlan,
+    saveOutcome,
     PARTS,
     defaultProductIds,
     pickerRows,

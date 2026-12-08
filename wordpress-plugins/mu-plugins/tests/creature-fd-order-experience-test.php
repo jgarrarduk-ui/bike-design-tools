@@ -642,6 +642,13 @@ creature_fd_exp_expect(
 );
 remove_filter( 'creature_fd_lead_time', 'creature_fd_exp_lead_override' );
 
+// The product-page lead time only prints with the shop link on.
+add_filter(
+	'creature_fd_shop_link_enabled',
+	static function () {
+		return true;
+	}
+);
 $yoke = Creature_Fd_Only_Purchase::purchase_markup( 8634, true );
 $yoke_button = strpos( (string) $yoke, 'Open Frame Designer' );
 $yoke_lead   = strpos( (string) $yoke, 'Design files are delivered within 5 working days of payment.' );

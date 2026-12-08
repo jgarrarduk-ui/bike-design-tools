@@ -156,6 +156,10 @@ function escapeHtml(value) {
 
 const SAVED_SUBJECT = 'Your Creature Cycles design is saved';
 const SAVED_PREHEADER = 'Open it again to edit, or continue to checkout when you\u2019re ready.';
+// Used when there is no checkout link (shop link parked). Proposed wording,
+// awaiting James/Cadence approval.
+const SAVED_PAUSED_PREHEADER = 'Open it again to edit whenever you like.';
+const SAVED_PAUSED_LINE = 'Ordering design files from the shop is paused for now.';
 
 function firstNameFrom(customerName) {
   const first = String(customerName || '').trim().split(/\s+/)[0] || '';
@@ -173,6 +177,7 @@ function savedDesignSentence(designName) {
  * editUrl reopens Frame Designer. checkoutUrl is the tools-api redirect.
  * No prices. Dropouts stay "coming soon" until 8636 is buyable.
  * An empty first name is "Hi," with no space before the comma.
+ * An empty checkoutUrl gives the variant with no ordering or delivery copy.
  */
 function designSavedMessage({ customerName, designName, editUrl, checkoutUrl }) {
   const firstName = firstNameFrom(customerName);
@@ -186,6 +191,35 @@ function designSavedMessage({ customerName, designName, editUrl, checkoutUrl }) 
   const safeCheckout = escapeHtml(checkoutUrl || '');
   const deliveryLine = designFileDeliverySentence();
   const safeDelivery = escapeHtml(deliveryLine);
+  const preheader = checkoutUrl ? SAVED_PREHEADER : SAVED_PAUSED_PREHEADER;
+
+  const orderText = checkoutUrl
+    ? `Ready to order design files? Continue to checkout for the parts that are live on the shop (chainstay\u2013BB yoke and seatstay yoke today). Dropouts are coming soon.
+${checkoutUrl}
+
+${deliveryLine}`
+    : SAVED_PAUSED_LINE;
+
+  const orderHtml = checkoutUrl
+    ? `<p style="font-size:15px;color:#222;line-height:1.6;">
+        <strong>Ready to order design files?</strong><br>
+        Continue to checkout for the parts that are live on the shop (chainstay\u2013BB yoke and seatstay yoke today). Dropouts are coming soon \u2014 they\u2019ll join the same flow when they\u2019re ready.
+      </p>
+      <div style="text-align:center;margin:24px 0;">
+        <a href="${safeCheckout}"
+           style="display:inline-block;background:#111;color:#fff;text-decoration:none;
+                  padding:14px 32px;border-radius:4px;font-family:monospace;font-size:15px;
+                  font-weight:bold;">
+          Take me to checkout
+        </a>
+      </div>
+      <p style="font-size:15px;color:#222;line-height:1.6;">${safeDelivery}</p>`
+    : `<p style="font-size:15px;color:#222;line-height:1.6;">${escapeHtml(SAVED_PAUSED_LINE)}</p>`;
+
+  const checkoutFallback = checkoutUrl
+    ? `<br>
+        Checkout: <a href="${safeCheckout}" style="color:#333;">${safeCheckout}</a>`
+    : '';
 
   const text = `${greeting}
 
@@ -196,10 +230,7 @@ You can come back to it whenever you like \u2014 the geometry, parts selection a
 Edit or revisit your design:
 ${editUrl}
 
-Ready to order design files? Continue to checkout for the parts that are live on the shop (chainstay\u2013BB yoke and seatstay yoke today). Dropouts are coming soon.
-${checkoutUrl}
-
-${deliveryLine}
+${orderText}
 
 Questions? Reply to this email or use the contact form on creaturecycles.co.uk \u2014 we\u2019re in Corris, Mid Wales.
 
@@ -211,7 +242,7 @@ info@creaturecycles.co.uk`;
 <html lang="en">
 <head><meta charset="UTF-8"><title>${escapeHtml(SAVED_SUBJECT)}</title></head>
 <body style="font-family:monospace;background:#f4f4f4;padding:40px 0;margin:0;">
-  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(SAVED_PREHEADER)}</div>
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(preheader)}</div>
   <table width="600" align="center" style="background:#fff;border-radius:8px;padding:40px;border:1px solid #ddd;">
     <tr><td>
       ${emailLogoHtml()}
@@ -234,23 +265,10 @@ info@creaturecycles.co.uk`;
           Edit design
         </a>
       </div>
-      <p style="font-size:15px;color:#222;line-height:1.6;">
-        <strong>Ready to order design files?</strong><br>
-        Continue to checkout for the parts that are live on the shop (chainstay\u2013BB yoke and seatstay yoke today). Dropouts are coming soon \u2014 they\u2019ll join the same flow when they\u2019re ready.
-      </p>
-      <div style="text-align:center;margin:24px 0;">
-        <a href="${safeCheckout}"
-           style="display:inline-block;background:#111;color:#fff;text-decoration:none;
-                  padding:14px 32px;border-radius:4px;font-family:monospace;font-size:15px;
-                  font-weight:bold;">
-          Take me to checkout
-        </a>
-      </div>
-      <p style="font-size:15px;color:#222;line-height:1.6;">${safeDelivery}</p>
+      ${orderHtml}
       <p style="font-size:13px;color:#666;line-height:1.6;">
         If a button doesn\u2019t work, copy this link into your browser:<br>
-        Edit: <a href="${safeEdit}" style="color:#333;">${safeEdit}</a><br>
-        Checkout: <a href="${safeCheckout}" style="color:#333;">${safeCheckout}</a>
+        Edit: <a href="${safeEdit}" style="color:#333;">${safeEdit}</a>${checkoutFallback}
       </p>
       <p style="font-size:14px;color:#555;line-height:1.6;">
         Questions? Reply to this email or use the contact form on creaturecycles.co.uk \u2014 we\u2019re in Corris, Mid Wales.
@@ -265,7 +283,7 @@ info@creaturecycles.co.uk`;
 </body>
 </html>`;
 
-  return { subject: SAVED_SUBJECT, preheader: SAVED_PREHEADER, text, html };
+  return { subject: SAVED_SUBJECT, preheader, text, html };
 }
 
 // ── 1. Design saved (pre-payment) — edit link and checkout link ──────────────

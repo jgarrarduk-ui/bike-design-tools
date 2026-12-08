@@ -5,6 +5,9 @@ import { createRequire } from 'node:module';
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test';
 import express from 'express';
 
+// These cases cover the catalogue read, which only runs with the shop link on.
+process.env.SHOP_LINK_ENABLED = '1';
+
 const require = createRequire(import.meta.url);
 const prices = require('../services/prices');
 const pricesRouter = require('../routes/prices');

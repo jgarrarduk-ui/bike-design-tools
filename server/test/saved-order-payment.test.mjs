@@ -19,6 +19,8 @@ delete process.env.WC_WEBHOOK_SECRET;
 delete process.env.SMTP_PASS;
 delete process.env.RESEND_API_KEY;
 delete process.env.RETENTION_PURGE_DRY_RUN;
+// These cases cover order creation and the paid webhook.
+process.env.SHOP_LINK_ENABLED = '1';
 
 const require = createRequire(import.meta.url);
 const woocommerce = require('../services/woocommerce');

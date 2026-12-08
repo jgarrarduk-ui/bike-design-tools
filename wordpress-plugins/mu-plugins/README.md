@@ -34,6 +34,8 @@ Default window is 90 days, matching the resume token. Filter `creature_unpaid_de
 
 The BB yoke (8634), SS yoke (8635), and dropouts (8636) cannot be bought from the product page, the shop loop, `?add-to-cart=`, or the Store API basket unless the line carries `design_id`. The price stays. Astra calls `woocommerce_template_single_add_to_cart()` itself, so the swap is on `woocommerce_simple_add_to_cart` (priority 5, and the other product-type actions). 8634 and 8635 show **Open Frame Designer**, linking to `/apps/frame-designer.html`, in place of the quantity box and Add to basket. 8636 keeps a disabled **Coming soon** button; the product’s own Coming soon copy is not rewritten. Other products are not touched, so they still render one buy form.
 
+**Shop link (1.3.0, 7 Dec 2026).** The paragraph above describes the shop link on. It is **off by default**: all three products show a disabled **Ordering paused** button, with no Frame Designer link and no lead-time line. Turn it on by setting the option `creature_fd_shop_link_enabled` to `1` (`wp option update creature_fd_shop_link_enabled 1`) or with the filter of the same name. Filter `creature_fd_only_paused_label` to change the button text. While off, the basket guard also refuses every new add of these products, with or without `design_id`, and its notice reads **Ordering is paused for now.** Prices and order-pay are the same in both states.
+
 Astra’s on-card button (`ast-on-card-button`) is replaced the same way. WooPayments express checkout (card, Google Pay, Apple Pay, and WooPay) and PayPal smart buttons are turned off on these product pages only.
 
 Frame Designer itself does not use this basket. Save and Continue to shop create the pending order through the tools-api (`POST /wp-json/wc/v3/orders`) and send the customer to order-pay. This file does not hook order creation, order totals, or order-pay, so that payment and the whole-rear-end discount on the order stay as they are. A basket line that does have `design_id` is kept, and checkout copies that id onto the order line so the cart fee can follow it.
@@ -58,7 +60,7 @@ Checks in the repo, without a shop:
 php wordpress-plugins/mu-plugins/tests/creature-fd-only-purchase-test.php
 ```
 
-On the shop, after the file is in place:
+On the shop, after the file is in place and with the shop link on (while it is off, steps 1–3 show **Ordering paused** instead):
 
 1. Open the BB yoke and SS yoke products. The price is still there. The quantity box and Add to basket control are gone, replaced in that same spot by **Open Frame Designer**. The button opens `/apps/frame-designer.html`. Card, Google Pay, Apple Pay, and PayPal buttons are not on the page. A normal product still has one buy form, not two.
 2. Open dropouts. The button reads **Coming soon** and does not add the product. Existing Coming soon text on the product is unchanged.
@@ -70,7 +72,7 @@ On the shop, after the file is in place:
 
 ## Frame Designer order experience
 
-`creature-fd-order-experience.php` (1.3.0) is display copy for orders that already exist. Copy it into `wp-content/mu-plugins/` the same way, and replace `creature-fd-only-purchase.php` with the copy from this repo (1.2.1) so the product page can print the same lead time. WooCommerce must already be active. It loads on the next request. Under **Plugins → Must-Use** it is listed as “Creature Cycles Frame Designer Order Experience”.
+`creature-fd-order-experience.php` (1.3.0) is display copy for orders that already exist. Copy it into `wp-content/mu-plugins/` the same way, and replace `creature-fd-only-purchase.php` with the copy from this repo (1.3.0) so the product page can print the same lead time. WooCommerce must already be active. It loads on the next request. Under **Plugins → Must-Use** it is listed as “Creature Cycles Frame Designer Order Experience”.
 
 It does not hook the basket, fees, or order totals. Prices and the tools-api order create stay as they are.
 

@@ -309,6 +309,7 @@ function needsWoo(row, unpaidWindow, paidWindow) {
   return olderThan(stamp, paidWindow);
 }
 
+// Intentionally not gated by SHOP_LINK_ENABLED: purge and cleanup are wind-down, not shop-linking.
 async function defaultGetOrder(wcOrderId) {
   const woocommerce = require('./woocommerce');
   return woocommerce.getOrder(wcOrderId);

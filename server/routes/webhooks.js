@@ -21,6 +21,9 @@
  * An order can contain several line items for one design. Payment status is
  * on the order, so one paid event covers every line. The design is found by
  * wc_order_id, then by design_id on the order meta, then on each line item.
+ *
+ * With SHOP_LINK_ENABLED off, every delivery is acknowledged with 200 and
+ * ignored. Not 4xx: Woo disables a webhook after repeated non-2xx answers.
  */
 
 const express  = require('express');
@@ -30,6 +33,7 @@ const email      = require('../services/email');
 const woocommerce = require('../services/woocommerce');
 const retention  = require('../services/retention-purge');
 const { maskEmail } = require('../services/redact');
+const { isShopLinkEnabled } = require('../services/shop-link');
 
 const router = express.Router();
 
@@ -84,9 +88,17 @@ function verifyWooCommerceSignature(req, res, next) {
   next();
 }
 
+// First on the route, so a parked delivery is never read, parsed, or logged.
+function ignoreWhenParked(_req, res, next) {
+  if (isShopLinkEnabled()) return next();
+  console.log('[webhook] ignored; shop link paused');
+  return res.status(200).json({ received: true, ignored: 'shop-link-paused' });
+}
+
 // ── order.updated ─────────────────────────────────────────────────────────────
 router.post(
   '/woocommerce/order-updated',
+  ignoreWhenParked,
   express.raw({ type: 'application/json' }),  // raw body for HMAC
   (req, res, next) => {
     req.rawBody = req.body;

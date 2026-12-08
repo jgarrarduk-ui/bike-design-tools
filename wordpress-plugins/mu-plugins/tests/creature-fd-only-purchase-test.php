@@ -158,6 +158,15 @@ if ( ! function_exists( 'WC' ) ) {
 	}
 }
 
+// The checks below describe the shop link on. The parked state is at the end.
+$GLOBALS['creature_fd_options'] = array( 'creature_fd_shop_link_enabled' => '1' );
+
+if ( ! function_exists( 'get_option' ) ) {
+	function get_option( $name, $default = false ) {
+		return array_key_exists( $name, $GLOBALS['creature_fd_options'] ) ? $GLOBALS['creature_fd_options'][ $name ] : $default;
+	}
+}
+
 require dirname( __DIR__ ) . '/creature-fd-only-purchase.php';
 require dirname( __DIR__ ) . '/creature-rear-end-discount.php';
 
@@ -819,6 +828,163 @@ Creature_Fd_Only_Purchase::on_checkout_line_item(
 	null
 );
 creature_fd_expect( array() === $other_line->meta, 'checkout leaves other products alone' );
+
+// Shop link parked: the option is unset, or anything but '1'.
+creature_fd_expect( Creature_Fd_Only_Purchase::shop_link_enabled(), "option '1' is on" );
+foreach ( array( '', '0', 'true', 'yes', true ) as $value ) {
+	$GLOBALS['creature_fd_options'] = array( 'creature_fd_shop_link_enabled' => $value );
+	creature_fd_expect( ! Creature_Fd_Only_Purchase::shop_link_enabled(), 'option off: ' . var_export( $value, true ) );
+}
+$GLOBALS['creature_fd_options'] = array();
+creature_fd_expect( ! Creature_Fd_Only_Purchase::shop_link_enabled(), 'unset option is off' );
+creature_fd_expect(
+	Creature_Fd_Only_Purchase::coming_soon_ids() === array( 8634, 8635, 8636 ),
+	'parked: every guarded id is disabled'
+);
+foreach ( array( 8634, 8635, 8636 ) as $parked_id ) {
+	$parked = (string) Creature_Fd_Only_Purchase::purchase_markup( $parked_id, true );
+	creature_fd_expect( false !== strpos( $parked, '>Ordering paused<' ), "parked {$parked_id} label" );
+	creature_fd_expect( false !== strpos( $parked, 'aria-disabled="true"' ), "parked {$parked_id} disabled" );
+	creature_fd_expect( false === strpos( $parked, 'href=' ), "parked {$parked_id} has no link" );
+	creature_fd_expect( false === strpos( $parked, 'working days' ), "parked {$parked_id} has no lead time" );
+}
+$GLOBALS['product'] = $bb;
+$parked_form = creature_fd_render_simple();
+creature_fd_expect( 0 === substr_count( $parked_form, 'WOO_ADD_TO_CART_FORM' ), 'parked: still no Woo buy form' );
+creature_fd_expect( 1 === substr_count( $parked_form, '>Ordering paused<' ), 'parked: one disabled button' );
+$parked_card = Creature_Fd_Only_Purchase::on_astra_card_buttons( $card_html, $bb );
+creature_fd_expect( false !== strpos( $parked_card, '>Ordering paused<' ), 'parked card label' );
+creature_fd_expect( false === strpos( $parked_card, 'href=' ), 'parked card is not a link' );
+creature_fd_expect( null === Creature_Fd_Only_Purchase::purchase_markup( $other ), 'parked: other products untouched' );
+creature_fd_expect(
+	false === apply_filters( 'wcpay_payment_request_is_product_supported', true, $bb ),
+	'parked: express checkout stays off'
+);
+foreach ( array( 8634, 8635, 8636 ) as $parked_id ) {
+	creature_fd_expect(
+		! Creature_Fd_Only_Purchase::add_is_allowed( $parked_id, 0, array( 'design_id' => $uuid ), '' )
+			&& ! Creature_Fd_Only_Purchase::add_is_allowed( $parked_id, 0, array(), $uuid ),
+		"parked: {$parked_id} is refused even with a design_id"
+	);
+}
+creature_fd_expect(
+	! Creature_Fd_Only_Purchase::add_is_allowed( 10, 8635, array(), $uuid ),
+	'parked: a gated variation is refused'
+);
+creature_fd_expect(
+	Creature_Fd_Only_Purchase::add_is_allowed( 100, 0, array(), '' ),
+	'parked: other products can still be added'
+);
+
+// ?add-to-cart=8634&design_id=x
+$_REQUEST = array( 'design_id' => $uuid );
+creature_fd_clear_notices();
+creature_fd_expect(
+	false === apply_filters( 'woocommerce_add_to_cart_validation', true, 8634, 1 ),
+	'parked: classic add with design_id is refused'
+);
+creature_fd_expect(
+	array( array( 'Ordering is paused for now.', 'error' ) ) === $GLOBALS['creature_fd_notices'],
+	'parked: one paused notice, no Frame Designer link'
+);
+$_REQUEST = array();
+creature_fd_expect(
+	false === apply_filters( 'woocommerce_add_to_cart_validation', true, 8635, 1, 0, array(), array( 'design_id' => $uuid ) ),
+	'parked: Store API validation with design_id is refused'
+);
+$parked_message = '';
+try {
+	Creature_Fd_Only_Purchase::on_store_api_validate(
+		$bb,
+		array(
+			'id'             => 8634,
+			'cart_item_data' => array( 'design_id' => $uuid ),
+		)
+	);
+} catch ( Exception $error ) {
+	$parked_message = $error->getMessage();
+}
+creature_fd_expect( 'Ordering is paused for now.' === $parked_message, 'parked: Store API action throws the paused message' );
+creature_fd_expect( 'Ordering is paused for now.' === Creature_Fd_Only_Purchase::notice_html(), 'parked: html notice' );
+creature_fd_expect( 'Ordering is paused for now.' === Creature_Fd_Only_Purchase::notice_plain(), 'parked: plain notice' );
+
+// Parked basket sweep: every guarded line goes, design_id or not.
+$parked_cart        = new Creature_Fd_Only_Test_Cart();
+$parked_cart->items = array(
+	'designed'  => array( 'product_id' => 8634, 'quantity' => 1, 'design_id' => $uuid ),
+	'bare'      => array( 'product_id' => 8635, 'quantity' => 1 ),
+	'meta'      => array(
+		'product_id' => 8636,
+		'quantity'   => 1,
+		'meta_data'  => array( (object) array( 'key' => 'design_id', 'value' => $uuid ) ),
+	),
+	'variation' => array( 'product_id' => 10, 'variation_id' => 8635, 'quantity' => 1, 'design_id' => $uuid ),
+	'spare'     => array( 'product_id' => 70, 'quantity' => 1 ),
+	'spare-id'  => array( 'product_id' => 71, 'quantity' => 2, 'design_id' => $uuid ),
+);
+$untouched          = array_intersect_key( $parked_cart->items, array( 'spare' => 1, 'spare-id' => 1 ) );
+$GLOBALS['creature_fd_wc'] = new Creature_Fd_Only_Test_WC( $parked_cart );
+creature_fd_clear_notices();
+Creature_Fd_Only_Purchase::on_check_cart_items();
+creature_fd_expect( in_array( 'designed', $parked_cart->removed, true ), 'parked: a designed line is removed' );
+creature_fd_expect( in_array( 'bare', $parked_cart->removed, true ), 'parked: a bare line is removed' );
+creature_fd_expect(
+	array( 'designed', 'bare', 'meta', 'variation' ) === $parked_cart->removed,
+	'parked: every guarded line is removed'
+);
+creature_fd_expect( $untouched === $parked_cart->items, 'parked: other lines are untouched' );
+creature_fd_expect(
+	array( array( 'Ordering is paused for now.', 'error' ) ) === $GLOBALS['creature_fd_notices'],
+	'parked: one paused notice for the sweep'
+);
+creature_fd_clear_notices();
+Creature_Fd_Only_Purchase::on_check_cart_items();
+creature_fd_expect( array() === $GLOBALS['creature_fd_notices'], 'parked: a clean basket does not notice' );
+
+function creature_fd_only_test_paused_label() {
+	return 'Paused <b>';
+}
+add_filter( 'creature_fd_only_paused_label', 'creature_fd_only_test_paused_label' );
+creature_fd_expect(
+	false !== strpos( (string) Creature_Fd_Only_Purchase::purchase_markup( $bb ), '>Paused &lt;b&gt;<' ),
+	'paused label is filterable and escaped'
+);
+remove_filter( 'creature_fd_only_paused_label', 'creature_fd_only_test_paused_label' );
+
+add_filter( 'creature_fd_shop_link_enabled', '__creature_fd_only_test_on' );
+function __creature_fd_only_test_on() {
+	return true;
+}
+creature_fd_expect( Creature_Fd_Only_Purchase::shop_link_enabled(), 'filter can switch it on' );
+creature_fd_expect(
+	false !== strpos( (string) Creature_Fd_Only_Purchase::purchase_markup( $bb ), 'Open Frame Designer' ),
+	'on again: FD button returns'
+);
+creature_fd_expect(
+	false !== strpos( (string) Creature_Fd_Only_Purchase::purchase_markup( $drop ), '>Coming soon<' ),
+	'on again: dropouts are Coming soon'
+);
+creature_fd_expect(
+	Creature_Fd_Only_Purchase::add_is_allowed( 8634, 0, array( 'design_id' => $uuid ), '' ),
+	'on again: a designed add is allowed'
+);
+creature_fd_expect(
+	false !== strpos( Creature_Fd_Only_Purchase::notice_plain(), 'Design your part in Frame Designer first.' ),
+	'on again: the notice points at Frame Designer'
+);
+$on_cart        = new Creature_Fd_Only_Test_Cart();
+$on_cart->items = array(
+	'designed' => array( 'product_id' => 8634, 'quantity' => 1, 'design_id' => $uuid ),
+);
+$GLOBALS['creature_fd_wc'] = new Creature_Fd_Only_Test_WC( $on_cart );
+creature_fd_clear_notices();
+Creature_Fd_Only_Purchase::on_check_cart_items();
+creature_fd_expect(
+	array() === $on_cart->removed && isset( $on_cart->items['designed'] ),
+	'on again: a designed line is kept'
+);
+creature_fd_expect( array() === $GLOBALS['creature_fd_notices'], 'on again: no notice for a designed line' );
+remove_filter( 'creature_fd_shop_link_enabled', '__creature_fd_only_test_on' );
 
 if ( $failures > 0 ) {
 	fwrite( STDERR, "{$failures} failed, {$checks} checks\n" );
