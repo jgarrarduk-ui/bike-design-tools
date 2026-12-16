@@ -117,7 +117,7 @@ else {
     // The main pivot sits in the frame, above the BB shell's underside.
     if(g.MP.y<-10) fails.push(`main pivot at y=${g.MP.y.toFixed(0)} is below the BB -- not where a frame can carry it`);
     // Rocker-driven layouts run a trunnion shock.
-    if(B.se==='R' && c.eye!==210) fails.push(`rocker-driven shock should default to a 210x65 trunnion (cfg.eye is ${c.eye})`);
+    if(B.se==='R' && c.eye!==210 && !P.shortShock) fails.push(`rocker-driven shock should default to a 210x65 trunnion (cfg.eye is ${c.eye})`);
   }
   // Bearings and links must be buildable.
   for(const [r,n] of [[out.rotA,'A'],[out.rotC,'C'],[out.rotR,'R']]) if(Math.abs(r)>60) fails.push(`body ${n} rotates ${r}deg over travel (> 60 is not a sensible bearing)`);

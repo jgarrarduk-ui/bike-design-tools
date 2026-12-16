@@ -529,6 +529,7 @@ svg text.num{font-family:var(--mono)}
   <label id="shockMountRow"><span>Shock connected to</span><select id="shockMount">
     <option value="0">seat stay</option><option value="1">linkage</option>
   </select></label>
+  <label id="variantRow" hidden><span id="variantLabel">Option</span><select id="variant"></select></label>
 
   <div class="tabs">
     <div class="tabbar" role="tablist">
@@ -1556,11 +1557,22 @@ const PRESETS=[
    button restores, now that "the defaults" depends on which architecture you
    are drawing. The delta itself never carries `config`, so it is stamped on
    here rather than being repeated in every preset. */
-const presetDesign=i=>{
+/* A preset may offer `variants`: options within one configuration (e.g. where the
+   rocker mounts), each a further delta over the preset itself. `v` picks one; left
+   out, it is the active configuration's current option, or the first. */
+const presetVariant=(p,v)=>{
+  if(!p.variants||!p.variants.length) return null;
+  const n=p.variants.length, i=Number.isInteger(v)?v:0;
+  return {i:Math.max(0,Math.min(n-1,i)), v:p.variants[Math.max(0,Math.min(n-1,i))]};
+};
+const presetDesign=(i,v)=>{
   const p=PRESETS[i]||PRESETS[0];
-  const d={geom:Object.assign(structuredClone(DEF.geom), structuredClone(p.geom)),
-           cfg: Object.assign(structuredClone(DEF.cfg),  structuredClone(p.cfg))};
+  if(v===undefined && typeof C!=='undefined' && C.config===i) v=C.variant;
+  const pv=presetVariant(p,v);
+  const d={geom:Object.assign(structuredClone(DEF.geom), structuredClone(p.geom), structuredClone(pv?pv.v.geom||{}:{})),
+           cfg: Object.assign(structuredClone(DEF.cfg),  structuredClone(p.cfg),  structuredClone(pv?pv.v.cfg||{}:{}))};
   d.cfg.config=(PRESETS[i]?i:0);
+  if(pv) d.cfg.variant=pv.i; else delete d.cfg.variant;
   return d;
 };
 let G=structuredClone(DEF.geom), C=structuredClone(DEF.cfg);
@@ -1764,8 +1776,12 @@ function frontTriangle(){
                        only so every kind has the same shape
    `o` is the point the along and standoff are measured from, `sgn` the side that reads
    positive. The three helpers below are the only place either is applied. */
+function presetMounts(p){
+  const pv=p&&presetVariant(p,C.variant);
+  return (pv&&pv.v.mounts)||(p&&p.mounts)||null;
+}
 function mountKind(k){
-  const p=PRESETS[C.config], m=p&&p.mounts;
+  const p=PRESETS[C.config], m=presetMounts(p);
   if(m&&m[k]) return m[k];
   return (k==='SP' && C.config===1) ? 'st' : 'dt';
 }
@@ -3464,6 +3480,18 @@ function applyConfigUI(){
   if(mountKind('SP')==='free') C.spLock=0;
   const hide=(id,yes)=>{const e=document.getElementById(id); if(e) e.hidden=yes;};
   hide('shockMountRow', rocker || !B.flex);
+  // A configuration with options gets one select for them, built from its variants.
+  const vrow=document.getElementById('variantRow'), vsel=document.getElementById('variant');
+  if(vrow&&vsel){
+    const vs=p.variants||[];
+    vrow.hidden=!vs.length;
+    if(vs.length){
+      document.getElementById('variantLabel').textContent=p.variantLabel||'Option';
+      vsel.innerHTML=vs.map((v,i)=>`<option value="${i}">${v.label}</option>`).join('');
+      vsel.value=String(C.variant||0);
+      vsel.title=(vs[C.variant||0]||{}).note||'';
+    }
+  }
   hide('sgStandRow',    C.config===1 || mountKind('SG')==='free');
   hide('spStandRow',    B.linkless || mountKind('SP')==='free');
   // The standoff rows name the tube each mount is on, as the configuration says.
@@ -3534,7 +3562,7 @@ function refillAll(){
 function fillCfg(){
   Object.keys(C).forEach(k=>{
     // icon buttons and custom-wired standoffs, not plain checkboxes/numbers -- wired below
-    if(k==='sgLock'||k==='spLock'||k==='sgStand'||k==='spStand') return;
+    if(k==='sgLock'||k==='spLock'||k==='sgStand'||k==='spStand'||k==='variant') return;
     const inp=document.getElementById(k);
     if(!inp) return;
     if(inp.type==='checkbox'){              // stored 1/0 so it resets with the rest
@@ -3880,8 +3908,8 @@ const axleShift=()=>({x:G.AX.x-DEF.geom.AX.x, y:G.AX.y-DEF.geom.AX.y});
 /* The kinematic points a preset places (MP SP FP LP SE SG), in the frame it is given
    in. Any point it lists in axleRel moves with the axle by `shift`. A flex-stay's flex
    pivot is the rear axle itself, so it is placed there. */
-function presetPoints(i, shift){
-  const d=presetDesign(i), out={};
+function presetPoints(i, shift, v){
+  const d=presetDesign(i,v), out={};
   const flex=bodiesOf(d.cfg).flex, p=PRESETS[i]||PRESETS[0];
   for(const k of ['MP','SP','FP','LP','SE','SG']){
     if(k==='FP' && flex){ out.FP={x:d.geom.AX.x+shift.x, y:d.geom.AX.y+shift.y}; continue; }
@@ -3895,7 +3923,9 @@ function presetPoints(i, shift){
    its own standoff keeps it, and the lock holds that. Flex-stay is left to
    recompute()'s mount-lock glue, which has always placed its mounts. */
 function settleStands(p){
-  if(bodiesOf(C).flex) return;
+  // The two original flex configs place their mounts through the lock glue; a flex
+  // preset that names its own mounts is settled like any other.
+  if(bodiesOf(C).flex && !presetMounts(p)) return;
   const FT=frontTriangle(), B=bodiesOf(C);
   for(const [k,off] of [['SG','sgStand'],['SP','spStand']]){
     if(p.cfg && p.cfg[off]!==undefined) continue;
@@ -3917,12 +3947,14 @@ const TOPO_KEYS=['config','axleBody','brakeBody','seBody','sgBody','linkless','f
                  'shockMount','sgLock','spLock','sgStand','spStand',
                  // the shock follows the configuration: a rocker-driven layout defaults to a
                  // 210x65 trunnion, anything else to 230x65 (James, 2026-10-15)
-                 'eye','stroke'];
-function applyPreset(i, keepFrame){
-  const p=PRESETS[i]||PRESETS[0], d=presetDesign(i);
+                 'eye','stroke','variant'];
+function applyPreset(i, keepFrame, v){
+  const p=PRESETS[i]||PRESETS[0];
+  if(v===undefined && C.config!==i) v=0;          // a new configuration starts on its first option
+  const d=presetDesign(i,v);
   if(keepFrame){
     const nG=structuredClone(G), nC=structuredClone(C);
-    Object.assign(nG, presetPoints(i, axleShift()));
+    Object.assign(nG, presetPoints(i, axleShift(), d.cfg.variant));
     TOPO_KEYS.forEach(k=>{ if(d.cfg[k]===undefined) delete nC[k]; else nC[k]=d.cfg[k]; });
     G=nG; C=nC;
   } else {
@@ -3950,6 +3982,17 @@ document.getElementById('configOpen').onclick=()=>{
   document.getElementById('configMenu').showModal();
 };
 document.getElementById('configClose').onclick=()=>document.getElementById('configMenu').close();
+/* Picking an option is a configuration switch in miniature: the frame stays, the
+   linkage points and shock for that option load. It asks first, as the menu does,
+   since hand-moved pivots are replaced. */
+document.getElementById('variant').onchange=e=>{
+  const v=+e.target.value, p=PRESETS[C.config]||{};
+  const lab=((p.variants||[])[v]||{}).label||'this option';
+  if(!confirm('Switch to '+lab+'?\nYour frame geometry is kept. The pivots, mounts and shock are replaced.')){
+    e.target.value=String(C.variant||0); return;
+  }
+  applyPreset(C.config, true, v);
+};
 document.getElementById('configList').addEventListener('click',e=>{
   const b=e.target.closest('button[data-preset]'); if(!b) return;
   const i=+b.dataset.preset;
