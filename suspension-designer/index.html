@@ -3452,14 +3452,19 @@ function fillPoints(){
    turn it back on is hidden, and recompute()'s mount-lock glue would otherwise
    keep dragging SG onto the down tube with no way to stop it. */
 function applyConfigUI(){
-  const B=bodiesOf(C), rocker = C.config===1;
-  if(rocker){ C.shockMount=1; C.sgLock=0; }
+  /* A flex-stay preset that sets shockMount:1 IS a rocker design: the link drives the
+     shock, so that is forced and its toggle hidden. Config 1 (the original rocker) also
+     has its shock mount unlocked and its standoff row hidden, as it always has. */
+  const B=bodiesOf(C), p=PRESETS[C.config]||{};
+  const rocker = B.flex && !!(p.cfg && p.cfg.shockMount);
+  if(rocker) C.shockMount=1;
+  if(C.config===1) C.sgLock=0;
   // A mount that no tube holds has nothing to lock to, so it is never locked
   if(mountKind('SG')==='free') C.sgLock=0;
   if(mountKind('SP')==='free') C.spLock=0;
   const hide=(id,yes)=>{const e=document.getElementById(id); if(e) e.hidden=yes;};
   hide('shockMountRow', rocker || !B.flex);
-  hide('sgStandRow',    rocker || mountKind('SG')==='free');
+  hide('sgStandRow',    C.config===1 || mountKind('SG')==='free');
   hide('spStandRow',    B.linkless || mountKind('SP')==='free');
   // The standoff rows name the tube each mount is on, as the configuration says.
   const tubeName={dt:'down tube', st:'seat tube', tt:'top tube'};
