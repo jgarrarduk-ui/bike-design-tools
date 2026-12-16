@@ -1416,6 +1416,21 @@ const PRESETS=[
            SE:{x:28.7,y:308.9}, SG:{x:36.21,y:99.03} },
     // 210x65 trunnion, as every rocker-driven layout defaults to; SG 40mm off the DT
     cfg:{ shockMount:1, eye:210, stroke:65, sgStand:40, sgLock:0, spStand:26.2, spLock:1 } },
+  { name:'Flex-stay 4-bar — Top tube mounted (draft)',
+    note:'Flex stay to a rocker, with the shock running forward under the top tube. Laid out for 100–120 mm of travel; draft geometry, see each rocker-mount option.',
+    family:'flex',
+    geom:{}, cfg:{ shockMount:1, eye:210, stroke:55 },
+    travelRange:[100,120], variantLabel:'Rocker mount',
+    // Draft (2026-12-16): found by search, none yet a finished design. Seat tube: rocker
+    // spans 227mm, progression 3%. Top tube and gusset: regressive (-12%). See LINKAGE-PLAN.
+    variants:[
+      { label:'Seat tube (210×55)', note:'Rocker on a bracket ahead of the seat tube; rocker spans 227mm, progression 3%.',
+        geom:{SP:{x:20.7,y:164.6},LP:{x:-171.3,y:285.2},SE:{x:-45.7,y:314.4},SG:{x:155.7,y:373.8}}, cfg:{eye:210,stroke:55}, mounts:{SP:'st',SG:'tt'} },
+      { label:'Top tube (165×45)', note:'Rocker hung from the top tube on a shorter shock; regressive (-12%), bracket 78mm deep.',
+        geom:{SP:{x:-0.3,y:254.4},LP:{x:-146,y:254.7},SE:{x:-45.5,y:313.8},SG:{x:114.7,y:353.3}}, cfg:{eye:165,stroke:45}, mounts:{SP:'tt',SG:'tt'} },
+      { label:'TT/ST gusset (210×55)', note:'Rocker on a gusset joining top tube and seat tube; regressive (-12%).',
+        geom:{SP:{x:14.8,y:238.2},LP:{x:-141.5,y:238.6},SE:{x:-46.1,y:311.9},SG:{x:154.3,y:374.8}}, cfg:{eye:210,stroke:55}, mounts:{SP:'free',SG:'tt'} }
+    ] },
   { name:'Single pivot',
     note:'Classic single pivot: the swingarm pivots just above the bottom bracket and carries the shock eye on its upright, with the shock running forward to a mount on the down tube (Orange, Starling).',
     family:'single',
@@ -1855,7 +1870,8 @@ function recompute(quick){
     if(sp.length){ m.textContent=sp.join(', ')+(sp.length>1?' axles cross':' axle crosses')+
       ' the seat tube, which would stop the seat post going in. Move it clear (15mm axle assumed).';
       m.className='on' }
-    else m.className='' }
+    else { const tw=travelWarning();
+      if(tw){ m.textContent=tw; m.className='on' } else m.className='' } }
   // each stage is isolated so a failure in one panel cannot blank the canvas
   for(const [stage,fn] of [['draw',draw],['readouts',readouts],
                            ['charts',quick?()=>{}:charts]]){
@@ -3005,6 +3021,19 @@ function seatPostClash(FT){
   if(C.idlerOn && !C.idlerMount && G.ID) pts.push(['Idler',G.ID]);
   return pts.filter(([,p])=>{ const a=alongOf(u,p);
     return a>19.05 && a<top && Math.abs(standoffOf(u,p))<lim; }).map(([n])=>n);
+}
+/* A configuration (or one of its options) can name the travel it is laid out for,
+   travelRange:[lo,hi] in mm. Outside it the tool still solves, but the leverage,
+   progression and anti-squat it shows were never tuned for that travel, so it says so
+   rather than stopping you (James, 2026-12-16). */
+function travelWarning(){
+  const p=PRESETS[C.config]||{}, pv=presetVariant(p,C.variant);
+  const tr=(pv&&pv.v.travelRange)||p.travelRange;
+  const f=result&&result.frames; if(!tr||!f||f.length<2) return '';
+  const t=f[f.length-1].rise;
+  if(t>=tr[0]-0.5 && t<=tr[1]+0.5) return '';
+  return 'Travel '+t.toFixed(0)+' mm is outside the '+tr[0]+'–'+tr[1]+
+    ' mm this configuration is laid out for: leverage, progression and anti-squat are out of its design scope.';
 }
 function tubeReadout(){
   const host=document.getElementById('out-tubes');

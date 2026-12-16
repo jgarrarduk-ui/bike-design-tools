@@ -196,9 +196,12 @@ const ps=src.split('const PRESETS=')[1].split('\n];')[0]+'\n]';
 const PRESETS=new Function('return '+ps)();
 ok('every preset is named and described',
    PRESETS.length>1 && PRESETS.every(p=>p.name&&p.note&&p.geom&&p.cfg), PRESETS.length+' presets');
-PRESETS.forEach((p,i)=>{
-  const g=Object.assign(structuredClone(DEF.geom), structuredClone(p.geom));
-  const c=Object.assign(structuredClone(DEF.cfg),  structuredClone(p.cfg));
+// A preset with options (variants) is checked once per option, layered as the app does.
+PRESETS.flatMap((p,i)=>p.variants
+    ? p.variants.map((v,j)=>({p,i:i+'.'+j,geom:{...p.geom,...v.geom},cfg:{...p.cfg,...v.cfg}}))
+    : [{p,i,geom:p.geom,cfg:p.cfg}]).forEach(({p,i,geom,cfg})=>{
+  const g=Object.assign(structuredClone(DEF.geom), structuredClone(geom));
+  const c=Object.assign(structuredClone(DEF.cfg),  structuredClone(cfg));
   // The app's recompute() does exactly this: a flex-stay's flex pivot is always
   // the rear axle. Mirrored here so a non-flex preset (FP is a real pivot the
   // preset places, and it is not on the axle) is swept with its own FP.
