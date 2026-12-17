@@ -1418,20 +1418,20 @@ const PRESETS=[
            SE:{x:28.7,y:308.9}, SG:{x:36.21,y:99.03} },
     // 210x65 trunnion, as every rocker-driven layout defaults to; SG 40mm off the DT
     cfg:{ shockMount:1, eye:210, stroke:65, sgStand:40, sgLock:0, spStand:26.2, spLock:1 } },
-  { name:'Flex-stay 4-bar — Top tube mounted (draft)',
-    note:'Flex stay to a rocker, with the shock running forward under the top tube. Laid out for 100–120 mm of travel; draft geometry, see each rocker-mount option.',
+  { name:'Flex-stay 4-bar — Top tube mounted',
+    note:'Flex stays straddle the seat tube to a small rocker hung from the top tube, and the shock runs forward under the top tube. Laid out for 100–120 mm of travel.',
     family:'flex',
-    geom:{}, cfg:{ shockMount:1, eye:210, stroke:55 },
-    travelRange:[100,120], variantLabel:'Rocker mount',
-    // Draft (2026-12-16): found by search, none yet a finished design. Seat tube: rocker
-    // spans 227mm, progression 3%. Top tube and gusset: regressive (-12%). See LINKAGE-PLAN.
+    geom:{}, cfg:{ shockMount:1, eye:165, stroke:45 },
+    travelRange:[100,120], variantLabel:'Shock',
+    // Rocker pivot and shock mount both on top-tube brackets, after James's photo
+    // (2026-12-17). Each option passes preset-check; not yet checked against Linkage X3.
     variants:[
-      { label:'Seat tube (210×55)', note:'Rocker on a bracket ahead of the seat tube; rocker spans 227mm, progression 3%.',
-        geom:{SP:{x:20.7,y:164.6},LP:{x:-171.3,y:285.2},SE:{x:-45.7,y:314.4},SG:{x:155.7,y:373.8}}, cfg:{eye:210,stroke:55}, mounts:{SP:'st',SG:'tt'} },
-      { label:'Top tube (165×45)', note:'Rocker hung from the top tube on a shorter shock; regressive (-12%), bracket 78mm deep.',
-        geom:{SP:{x:-0.3,y:254.4},LP:{x:-146,y:254.7},SE:{x:-45.5,y:313.8},SG:{x:114.7,y:353.3}}, cfg:{eye:165,stroke:45}, mounts:{SP:'tt',SG:'tt'} },
-      { label:'TT/ST gusset (210×55)', note:'Rocker on a gusset joining top tube and seat tube; regressive (-12%).',
-        geom:{SP:{x:14.8,y:238.2},LP:{x:-141.5,y:238.6},SE:{x:-46.1,y:311.9},SG:{x:154.3,y:374.8}}, cfg:{eye:210,stroke:55}, mounts:{SP:'free',SG:'tt'} }
+      { label:'165×45', note:'105 mm, leverage 2.34 to 2.08, 12% progression, 53 mm rocker.',
+        geom:{SP:{x:-9.1,y:316.1},LP:{x:-8.9,y:264.3},SE:{x:1.8,y:264},SG:{x:134.1,y:362.6}}, cfg:{eye:165,stroke:45}, mounts:{SP:'tt',SG:'tt'} },
+      { label:'185×55', note:'105 mm, leverage 1.92 to 1.71, 12% progression, 65 mm rocker.',
+        geom:{SP:{x:-28.3,y:303.9},LP:{x:-27.4,y:252.5},SE:{x:-7.7,y:242.2},SG:{x:128.3,y:367.6}}, cfg:{eye:185,stroke:55}, mounts:{SP:'tt',SG:'tt'} },
+      { label:'210×55 trunnion', note:'111 mm, leverage 2.06 to 1.74, 18% progression, 65 mm rocker.',
+        geom:{SP:{x:-26.8,y:321},LP:{x:-23.6,y:264.3},SE:{x:-12.5,y:257.5},SG:{x:154.3,y:385}}, cfg:{eye:210,stroke:55}, mounts:{SP:'tt',SG:'tt'} }
     ] },
   { name:'Single pivot',
     note:'Classic single pivot: the swingarm pivots just above the bottom bracket and carries the shock eye on its upright, with the shock running forward to a mount on the down tube (Orange, Starling).',
