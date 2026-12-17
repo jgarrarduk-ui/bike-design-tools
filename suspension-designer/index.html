@@ -1419,18 +1419,19 @@ const PRESETS=[
     // 210x65 trunnion, as every rocker-driven layout defaults to; SG 40mm off the DT
     cfg:{ shockMount:1, eye:210, stroke:65, sgStand:40, sgLock:0, spStand:26.2, spLock:1 } },
   { name:'Flex-stay 4-bar — Top tube mounted',
-    note:'Flex stays straddle the seat tube to a small rocker hung from the top tube, and the shock runs forward under the top tube. Laid out for 100–120 mm of travel.',
+    note:'Flex stays straddle the seat tube to a small rocker hung from the top tube, and the shock runs forward under the top tube. Laid out for 100–120 mm of travel, on standard-eye shocks.',
     family:'flex',
-    geom:{}, cfg:{ shockMount:1, eye:165, stroke:45 },
+    geom:{}, cfg:{ shockMount:1, eye:210, stroke:50 },
     travelRange:[100,120], variantLabel:'Shock',
     // Rocker pivot and shock mount both on top-tube brackets, after James's photo
-    // (2026-12-17). Each option passes preset-check; not yet checked against Linkage X3.
+    // (2026-12-17). Standard-eye shocks, not trunnion (James). Each option passes
+    // preset-check; not yet checked against Linkage X3.
     variants:[
-      { label:'165×45', note:'105 mm, leverage 2.34 to 2.08, 12% progression, 53 mm rocker.',
-        geom:{SP:{x:-9.1,y:316.1},LP:{x:-8.9,y:264.3},SE:{x:1.8,y:264},SG:{x:134.1,y:362.6}}, cfg:{eye:165,stroke:45}, mounts:{SP:'tt',SG:'tt'} },
-      { label:'185×55', note:'105 mm, leverage 1.92 to 1.71, 12% progression, 65 mm rocker.',
-        geom:{SP:{x:-28.3,y:303.9},LP:{x:-27.4,y:252.5},SE:{x:-7.7,y:242.2},SG:{x:128.3,y:367.6}}, cfg:{eye:185,stroke:55}, mounts:{SP:'tt',SG:'tt'} },
-      { label:'210×55 trunnion', note:'111 mm, leverage 2.06 to 1.74, 18% progression, 65 mm rocker.',
+      { label:'210×50', note:'111 mm, leverage 2.30 to 1.92, 20% progression, 59 mm rocker.',
+        geom:{SP:{x:-19.5,y:323.6},LP:{x:-16.1,y:266.7},SE:{x:-6.2,y:265.9},SG:{x:160.1,y:394.2}}, cfg:{eye:210,stroke:50}, mounts:{SP:'tt',SG:'tt'} },
+      { label:'190×45', note:'118 mm, leverage 2.61 to 2.29, 14% progression, 53 mm rocker.',
+        geom:{SP:{x:-21.7,y:285.7},LP:{x:-23.2,y:233.4},SE:{x:1.2,y:237.6},SG:{x:124.4,y:382.2}}, cfg:{eye:190,stroke:45}, mounts:{SP:'tt',SG:'tt'} },
+      { label:'210×55', note:'111 mm, leverage 2.06 to 1.74, 18% progression, 65 mm rocker.',
         geom:{SP:{x:-26.8,y:321},LP:{x:-23.6,y:264.3},SE:{x:-12.5,y:257.5},SG:{x:154.3,y:385}}, cfg:{eye:210,stroke:55}, mounts:{SP:'tt',SG:'tt'} }
     ] },
   { name:'Single pivot',
