@@ -1026,6 +1026,13 @@ and is left alone. Points named in `axleRel` (`FP` on the presets with a coupler
 shift by `G.AX - DEF.geom.AX`, so a Horst pivot keeps its distance ahead of
 whatever rear centre is set. A full reset still loads the preset whole.
 
+**A configuration can bring its own frame (`ownFrame:true`).** Its preset `cfg`
+then carries `GEOM_KEYS` fields, and `applyPreset(i,true)` applies those too instead
+of keeping yours, because its linkage is only tuned for that frame. Switching away
+keeps the frame as usual. "Top tube mounted" is the one that does (James's 110 mm
+29er). It also uses `variants` (the Shock option) and `travelRange`, which puts a
+warning in the banner when travel leaves 106–114 mm.
+
 **Mounts (`mounts:{SG, SP}`).** Each is `dt`, `st`, `tt` or `free`, naming the
 tube the point answers to. `free` means no tube holds it: no lock, no standoff
 box, and `sgLock`/`spLock` are forced off. It still gets a bracket, from the

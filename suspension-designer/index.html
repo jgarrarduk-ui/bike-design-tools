@@ -1419,20 +1419,24 @@ const PRESETS=[
     // 210x65 trunnion, as every rocker-driven layout defaults to; SG 40mm off the DT
     cfg:{ shockMount:1, eye:210, stroke:65, sgStand:40, sgLock:0, spStand:26.2, spLock:1 } },
   { name:'Flex-stay 4-bar — Top tube mounted',
-    note:'Flex stays straddle the seat tube to a small rocker hung from the top tube, and the shock runs forward under the top tube. Laid out for 100–120 mm of travel, on standard-eye shocks.',
-    family:'flex',
-    geom:{}, cfg:{ shockMount:1, eye:210, stroke:50 },
-    travelRange:[100,120], variantLabel:'Shock',
-    // Rocker pivot and shock mount both on top-tube brackets, after James's photo
-    // (2026-12-17). Standard-eye shocks, not trunnion (James). Each option passes
-    // preset-check; not yet checked against Linkage X3.
+    note:'A 110 mm 29er: flex stays straddle the seat tube to a small rocker hung from the top tube, and the shock runs forward under the top tube. Brings its own frame.',
+    family:'flex', ownFrame:true,
+    // James's frame (2026-12-17): 29in both ends, 120 mm fork, reach 475, stack 618,
+    // chainstay 438, seat tube 460, BB drop 42, seat angle 74, head angle 67.5.
+    geom:{AX:{x:-436,y:42}},
+    cfg:{ rw:622,fw:622,tyreR:60.96,tyreF:60.96,forkTravel:120,a2cAuto:1,a2c:531,offset:44,hsLower:13,reach:475,stack:618,ha:67.5,htl:99.5094,sa:74,st:460,bbh:329.96,drop:42,rc:435.9817,csl:438,fax:761.2123, shockMount:1, eye:210, stroke:50 },
+    travelRange:[106,114], variantLabel:'Shock',
+    // Rocker pivot and shock mount both on top-tube brackets, after James's photo.
+    // Standard-eye shocks. Tuned for 110 +-4 mm and 20 +-5% progression, the leverage
+    // curve rising about 1.5% to a peak near sag and falling smoothly after it. Each
+    // option passes preset-check; not yet checked against Linkage X3.
     variants:[
-      { label:'210×50', note:'111 mm, leverage 2.30 to 1.92, 20% progression, 59 mm rocker.',
-        geom:{SP:{x:-19.5,y:323.6},LP:{x:-16.1,y:266.7},SE:{x:-6.2,y:265.9},SG:{x:160.1,y:394.2}}, cfg:{eye:210,stroke:50}, mounts:{SP:'tt',SG:'tt'} },
-      { label:'190×45', note:'118 mm, leverage 2.61 to 2.29, 14% progression, 53 mm rocker.',
-        geom:{SP:{x:-21.7,y:285.7},LP:{x:-23.2,y:233.4},SE:{x:1.2,y:237.6},SG:{x:124.4,y:382.2}}, cfg:{eye:190,stroke:45}, mounts:{SP:'tt',SG:'tt'} },
-      { label:'210×55', note:'111 mm, leverage 2.06 to 1.74, 18% progression, 65 mm rocker.',
-        geom:{SP:{x:-26.8,y:321},LP:{x:-23.6,y:264.3},SE:{x:-12.5,y:257.5},SG:{x:154.3,y:385}}, cfg:{eye:210,stroke:55}, mounts:{SP:'tt',SG:'tt'} }
+      { label:'210×50', note:'110 mm, leverage 2.28 / 2.33 at sag / 1.91, 20% progression, 61 mm rocker.',
+        geom:{SP:{x:-21.8,y:330.2},LP:{x:-15.8,y:269.3},SE:{x:1.8,y:274.5},SG:{x:155.9,y:417.1}}, cfg:{eye:210,stroke:50}, mounts:{SP:'tt',SG:'tt'} },
+      { label:'190×45', note:'107 mm, leverage 2.48 / 2.52 at sag / 2.06, 20% progression, 59 mm rocker.',
+        geom:{SP:{x:-42.5,y:305.3},LP:{x:-34.6,y:247.3},SE:{x:-14.4,y:256.4},SG:{x:115.1,y:395.5}}, cfg:{eye:190,stroke:45}, mounts:{SP:'tt',SG:'tt'} },
+      { label:'210×55', note:'108 mm, leverage 2.04 / 2.08 at sag / 1.70, 20% progression, 66 mm rocker.',
+        geom:{SP:{x:-28.7,y:322.2},LP:{x:-22.9,y:263.7},SE:{x:-2.8,y:261.7},SG:{x:150.2,y:405.6}}, cfg:{eye:210,stroke:55}, mounts:{SP:'tt',SG:'tt'} }
     ] },
   { name:'Single pivot',
     note:'Classic single pivot: the swingarm pivots just above the bottom bracket and carries the shock eye on its upright, with the shock running forward to a mount on the down tube (Orange, Starling).',
@@ -3988,6 +3992,9 @@ function applyPreset(i, keepFrame, v){
     const nG=structuredClone(G), nC=structuredClone(C);
     Object.assign(nG, presetPoints(i, axleShift(), d.cfg.variant));
     TOPO_KEYS.forEach(k=>{ if(d.cfg[k]===undefined) delete nC[k]; else nC[k]=d.cfg[k]; });
+    // A configuration laid out around its own frame (ownFrame) brings that frame with
+    // it: its linkage is only tuned for that geometry. Every other one keeps yours.
+    if(p.ownFrame) GEOM_KEYS.forEach(k=>{ if(d.cfg[k]!==undefined) nC[k]=d.cfg[k]; });
     G=nG; C=nC;
   } else {
     G=d.geom; C=d.cfg;
