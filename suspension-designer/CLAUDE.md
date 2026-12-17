@@ -202,8 +202,9 @@ desktop: the title, build stamp and About are `flex:none`, and the slider
 (`#poswrap`, 70–220px) is what gives way, which holds from 1280px wide up. The
 readout is rear-wheel travel only ("71/142mm rear travel"); the shock stroke
 figures are gone from it. `config` sits beside Reset in the Pivots and mounts
-heading (`#pivotBtns`); `placeConfig()` still moves it into the options sheet
-on phones. The view-options button is an eye icon at the top of the `#zoomctl`
+heading (`#pivotBtns`); `placeConfig()` moves it to the front of the top bar's
+file buttons on phones (it used to go into the options sheet, where it could not
+be found). The view-options button is an eye icon at the top of the `#zoomctl`
 stack, and the four canvas controls share the lock buttons' `--icon-*` tokens (the off
 state at rest; the eye takes the on state while its panel is open). The
 options panel opens to the left of that stack, bottom-aligned. Parts of the

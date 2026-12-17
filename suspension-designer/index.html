@@ -456,7 +456,9 @@ svg text.num{font-family:var(--mono)}
      mobile gets its wrap back, each row independently. */
   .barrow{gap:8px 10px;flex-wrap:wrap}
   .pt{grid-template-columns:1fr 72px 72px 24px}
-  /* Mobile keeps config inside the options sheet, so the sheet spans the canvas. */
+  /* The file/theme row wraps on a narrow phone now config sits in it too. */
+  #nav-right{flex-wrap:wrap;row-gap:6px;flex:1 1 auto;min-width:0}
+  /* The options sheet spans the canvas on phones. */
   #ov-panel{left:8px;right:8px;width:auto;top:10px;bottom:auto}
 }
 </style>
@@ -4189,15 +4191,16 @@ document.getElementById('options-btn').onclick=()=>{
   setOptionsOpen(!document.getElementById('ov-panel').classList.contains('open'));
 };
 document.getElementById('ov-backdrop').onclick=()=>setOptionsOpen(false);
-/* Desktop leaves config beside options. Mobile keeps it as the first control
-   inside the sheet, which is where it already lived. */
+/* Desktop keeps config beside Reset in the Pivots and mounts heading. Phones put
+   it first in the top bar's file buttons: inside the eye-icon sheet nobody found it
+   (James, 2026-12-17), and the pivots heading is far below the drawing there. */
 function placeConfig(){
   const config=document.getElementById('configOpen');
   const mobile=window.matchMedia('(max-width:900px)').matches;
-  const panel=document.getElementById('ov-panel');
+  const bar=document.getElementById('nav-right');
   const home=document.getElementById('pivotBtns');
   if(mobile){
-    if(config.parentElement!==panel) panel.insertBefore(config, panel.firstChild);
+    if(config.parentElement!==bar) bar.insertBefore(config, document.getElementById('importJson'));
   }else if(config.parentElement!==home){
     home.insertBefore(config, document.getElementById('resetPoints'));
   }
