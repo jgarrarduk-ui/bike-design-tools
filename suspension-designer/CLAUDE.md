@@ -515,6 +515,15 @@ What the tubes gained is real stock: `dtOD` 38.1, `stOD` 34.95, `ttOD` 32, `htOD
 46.5, taken from frame-designer's `DEFAULTS` — they used to be hard-coded drawing
 widths of 40/38/32/52 with no relation to anything you could buy.
 
+**Except when `dtOffset` is set (0 default, 20 max, James 2026-12-17).** The down
+tube's centreline then passes that far from the BB centre, measured square to the
+tube, on the side away from the seat tube (`FT.dtStart`, the foot of that
+perpendicular, settled by iteration like `pinEdge`). The head-tube end keeps its
+weld root, so `dtWeld` is unchanged. Down-tube mounts measure from `dtStart`
+(`mountAxis`'s `o`), and the BB end gets a round cap in the same `tubes()` pass so
+the square cut does not stand proud of the shell. At 0 the drawing is
+byte-identical to before.
+
 `dtWeld` (12mm) and `ttWeld` (14mm) replace an `inset=0.10*C.htl` fudge that made
 the down tube move whenever head tube length changed. They are measured along the
 head tube axis and are **cosmetic only** — they move where a tube is drawn *to*,

@@ -69,7 +69,7 @@ else {
     if(near<3) fails.push(`${p} boss half-overlaps a frame tube (clearance ${near.toFixed(1)}mm; need >= 3, or centre it on the tube within 6mm as a cross-tube boss)`);
     // Down-tube mounts start 40mm off the centreline on the shock side (James: clear of
     // the tube, then moved by hand later) -- never a cross-tube boss on the DT.
-    if(mt==='dt'){ const u=FT.dtU, off=u.x*g[p].y-u.y*g[p].x;
+    if(mt==='dt'){ const u=FT.dtU, o=FT.dtStart||{x:0,y:0}, off=u.x*(g[p].y-o.y)-u.y*(g[p].x-o.x);   // from the drawn centreline (dtOffset)
       out.tubeClear[p+'dtOff']=+off.toFixed(1);
       if(Math.abs(off-40)>2) fails.push(`${p} is ${off.toFixed(1)}mm off the down tube centreline; down-tube mounts sit 40mm off (+-2) on the upper side`); }
     if(mt!=='free'){ const d=cross===mt?0:clear(g[p],mt); if(d>70) fails.push(`${p} is ${d.toFixed(0)}mm off its "${mt}" tube — too far for a welded bracket (<= 70) or mark it free`); }

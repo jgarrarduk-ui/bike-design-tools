@@ -559,6 +559,7 @@ svg text.num{font-family:var(--mono)}
       <label><span>Top tube OD</span><input type="number" id="ttOD" step="0.1"></label>
       <label><span>Head tube OD</span><input type="number" id="htOD" step="0.1"></label>
       <label><span>Down tube weld clearance</span><input type="number" id="dtWeld" step="1"></label>
+      <label title="How far the down tube's centreline passes below the BB centre, measured square to the tube. 0 runs it through the BB centre; 20 max."><span>Down tube offset at BB</span><input type="number" id="dtOffset" step="1" min="0" max="20"></label>
       <label><span>Top tube weld clearance</span><input type="number" id="ttWeld" step="1"></label>
       <label><span>Pivot body dia.</span><input type="number" id="pivotOD" step="1"></label>
       <h3>Cockpit</h3>
@@ -1392,7 +1393,7 @@ const DEF={
         sa:76, st:430, ttDrop:90, bbh:334, drop:18.95999999999998, rc:450, csl:450.39924689102224,
         a2c:571, a2cAuto:1, hsLower:13, offset:44, forkTravel:160,
         stemL:10, stemH:65, links:122, cage:62,
-        dtOD:38.1, stOD:34.95, ttOD:32, htOD:46.5, dtWeld:12, ttWeld:14, pivotOD:22,
+        dtOD:38.1, stOD:34.95, ttOD:32, htOD:46.5, dtWeld:12, ttWeld:14, dtOffset:0, pivotOD:22,
         sgStand:55, sgLock:1, spStand:55, spLock:1,
         chainAuto:1,
         idlerOn:0, idlerTeeth:14, idlerMount:0, idlerLock:0 }  // mount 0 = frame, 1 = swingarm
@@ -1643,6 +1644,7 @@ function syncGeom(driver){
   // Standard forks gain a millimetre of axle to crown per millimetre of travel.
   // Untick the box to enter a length the catalogue does not have.
   if(C.a2cAuto) C.a2c=A2C_REF.a2c+(C.forkTravel-A2C_REF.travel);
+  C.dtOffset=Math.max(0,Math.min(20,+C.dtOffset||0));   // down tube offset at the BB, 0-20mm
   const ha=C.ha*Math.PI/180, s=Math.sin(ha), cs=Math.cos(ha);
   const Rf=C.fw/2+C.tyreF, Rr=C.rw/2+C.tyreR;
   // Finished wheel diameter -- rim bead-seat diameter (what rw/fw actually
@@ -1740,13 +1742,27 @@ function frontTriangle(){
     }
     return cl;
   };
-  const dtEnd=pinEdge(dtMeet, BB,     C.dtOD, F.axis);            // pinned on its lower edge
+  /* The down tube need not run through the BB centre. dtOffset (0-20mm, James,
+     2026-12-17) moves its centreline that far off it, measured square to the tube,
+     on the side away from the seat tube: the tube meets the shell low and forward,
+     as on a frame whose printed BB lug takes the down tube below the shell's
+     centre. The head-tube end keeps its weld root, so dtWeld means what it always
+     did; only the BB end moves. dtStart is the foot of the perpendicular from the
+     BB centre, so it depends on the tube's own direction: settled by iteration,
+     like pinEdge. 0 reproduces the old tube exactly. */
+  const dtOff=Math.max(0,Math.min(20,+C.dtOffset||0));
+  let dtStart=BB, dtEnd=pinEdge(dtMeet, BB, C.dtOD, F.axis);      // pinned on its lower edge
+  for(let i=0;dtOff&&i<4;i++){
+    const u=unit(sub(dtEnd,dtStart));
+    dtStart={x:u.y*dtOff, y:-u.x*dtOff};                          // right of the tube: down and forward
+    dtEnd=pinEdge(dtMeet, dtStart, C.dtOD, F.axis);
+  }
   const ttEnd=pinEdge(ttMeet, ttJoin, C.ttOD, mul(F.axis,-1));    // pinned on its upper edge
   /* dtU is derived from wherever the down tube is actually, currently drawn to:
      every consumer (the drawing, the mount lock in recompute(), the clearance
      readout) reads this same live value, so a locked mount's standoff can never
      disagree with the tube actually on screen, whatever dtWeld is set to. */
-  const dtU=unit(sub(dtEnd,BB));
+  const dtU=unit(sub(dtEnd,dtStart));
   /* Where to draw the square-cut end to. A butt cap is a flat cut square to the
      tube's own axis, which is not the mitre the head tube wants, so run the tube
      on until its end cut is buried under the head tube — drawn last, on top, the
@@ -1758,14 +1774,14 @@ function frontTriangle(){
     if(Math.abs(den)<1e-6) return cl;
     return add(cl, mul(u, -((cl.x-F.htBot.x)*side.x+(cl.y-F.htBot.y)*side.y)/den));
   };
-  const dtTip=bury(dtEnd,BB), ttTip=bury(ttEnd,ttJoin);
+  const dtTip=bury(dtEnd,dtStart), ttTip=bury(ttEnd,ttJoin);
   /* The reported tube is the real one, BB to the head tube wall — the buried
      overrun is a drawing detail and has no business in a clearance readout. */
-  const dt=['down tube', BB, dtEnd, C.dtOD];
+  const dt=['down tube', dtStart, dtEnd, C.dtOD];
   const tt=['top tube',  ttJoin, ttEnd, C.ttOD];
   const st=['seat tube', BB, seatTop, C.stOD];
   const ht=['head tube', F.htBot, F.htTop, C.htOD];
-  return {BB, F, seatTop, ttJoin, dtU, stU, side, dtMeet, ttMeet, dtTip, ttTip,
+  return {BB, F, seatTop, ttJoin, dtU, stU, side, dtMeet, ttMeet, dtTip, ttTip, dtStart,
           dt, tt, st, ht, all:[dt,tt,st,ht]};
 }
 
@@ -1812,7 +1828,7 @@ function mountAxis(k, FT){
   const kind=mountKind(k), BB={x:0,y:0};
   if(kind==='tt') return {kind, u:unit(sub(FT.tt[2],FT.tt[1])), o:FT.tt[1], sgn:-1};
   if(kind==='st') return {kind, u:FT.stU, o:BB, sgn:-1};
-  return {kind, u:FT.dtU, o:BB, sgn:1};
+  return {kind, u:FT.dtU, o:FT.dtStart, sgn:1};
 }
 const mountAlong =(M,p)=>alongOf(M.u, sub(p,M.o));
 const mountOff   =(M,p)=>M.sgn*standoffOf(M.u, sub(p,M.o));
@@ -2427,7 +2443,13 @@ function draw(){
     // part of the frame) and not on flex-stay, whose drawing is left exactly as it was.
     if(C.idlerOn && !C.idlerMount && !C.idlerLock && !B.flex && G.ID)
       stubs.push(freeBrace(G.ID, 16));
-    tubes([[FT.dt[1],FT.dtTip,FT.dt[3],'butt'],
+    /* An offset down tube meets the shell below its centre, so its square-cut end
+       would stand proud of the 38.1 shell. A round end in the same pass (no seam)
+       reads as the tube mitred into the BB lug. Not drawn at 0 offset, so the
+       usual frame is drawn exactly as before. */
+    const dtFoot = (FT.dtStart.x||FT.dtStart.y) ? [[FT.dtStart,FT.dtStart,FT.dt[3]]] : [];
+    tubes([...dtFoot,
+           [FT.dt[1],FT.dtTip,FT.dt[3],'butt'],
            [FT.tt[1],FT.ttTip,FT.tt[3],'butt'],
            [FT.st[1],FT.st[2],  FT.st[3],'butt'],
            [FT.ht[1],FT.ht[2],  FT.ht[3],'butt'],
@@ -3078,7 +3100,7 @@ function tubeReadout(){
   /* The main pivot's printed housing is bespoke to each frame, so these are the
      three numbers it gets made to rather than anything the tool should pin. */
   const dot=FT.dtU.x*FT.stU.x+FT.dtU.y*FT.stU.y;
-  html+=row('Main pivot off down tube', Math.abs(standoffOf(FT.dtU,G.MP)).toFixed(1)+' mm')+
+  html+=row('Main pivot off down tube', Math.abs(standoffOf(FT.dtU,sub(G.MP,FT.dtStart))).toFixed(1)+' mm')+
         row('Main pivot off seat tube', Math.abs(standoffOf(FT.stU,G.MP)).toFixed(1)+' mm')+
         row('Down tube to seat tube',
             (Math.acos(Math.max(-1,Math.min(1,dot)))*180/Math.PI).toFixed(1)+'°');
@@ -3762,7 +3784,7 @@ document.getElementById('reset').onclick=()=>applyPreset(C.config);
 // Geometry gets set first and separately, so it gets its own way back to square one.
 const GEOM_KEYS=['reach','stack','ha','htl','sa','st','ttDrop','bbh','rc','csl','drop',
   'stemL','stemH','rw','fw','tyreR','tyreF','forkTravel','a2cAuto','a2c','hsLower','offset','fsag',
-  'dtOD','stOD','ttOD','htOD','dtWeld','ttWeld','pivotOD'];
+  'dtOD','stOD','ttOD','htOD','dtWeld','ttWeld','dtOffset','pivotOD'];
 document.getElementById('resetGeom').onclick=()=>{
   // Sourced from the active config's defaults, like every other reset. Inert
   // today -- no GEOM_KEYS entry appears in either preset's delta, so this is
